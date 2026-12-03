@@ -1,0 +1,1 @@
+ERROR: Error occurred in request., RetryError: HTTPConnectionPool(host='127.0.0.1', port=18768): Max retries exceeded with url: /s502e/_apis (Caused by ResponseError('too many 502 error responses'))

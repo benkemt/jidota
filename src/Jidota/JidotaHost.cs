@@ -1,3 +1,4 @@
+using Jidota.Hosts;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
@@ -22,5 +23,10 @@ internal static class JidotaHost
     internal static void ConfigureServices(IServiceCollection services)
     {
         // Registrations are added by the tickets that own each module.
+
+        // Hosts/ (ticket 07): every external CLI starts through the process runner.
+        services.AddSingleton<IProcessRunner, ProcessRunner>();
+        services.AddSingleton(new CliRetryOptions());
+        services.AddSingleton<CliRetry>();
     }
 }

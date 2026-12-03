@@ -1,5 +1,6 @@
 # 07 — Process runner and retry policy
 
+**Status:** done
 **Depends on:** 03
 **Reference:** ARCHITECTURE.md §2 (External tools through their CLIs, behind an interface), §2.2
 (Processes, Resilience), §7.1 (Retry), §9.2 (Shell injection)
@@ -50,8 +51,8 @@ allows. Every host ticket builds on it.
 
 ## Acceptance criteria
 
-- [ ] No call uses a shell or `UseShellExecute`
-- [ ] Arguments with spaces, quotes and shell characters arrive unchanged
-- [ ] Timeout and cancellation kill the whole process tree
-- [ ] 3 attempts on transient failures; 401, 403 and 404 are never retried
-- [ ] Commands are logged with arguments only, never with their output
+- [x] No call uses a shell or `UseShellExecute`
+- [x] Arguments with spaces, quotes and shell characters arrive unchanged
+- [x] Timeout and cancellation kill the whole process tree
+- [x] 3 attempts on transient failures; 401, 403 and 404 are never retried
+- [x] Commands are logged with arguments only, never with their output

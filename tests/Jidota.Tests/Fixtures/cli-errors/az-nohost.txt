@@ -1,0 +1,1 @@
+ERROR: Error occurred in request., ConnectionError: HTTPSConnectionPool(host='jidota-nonexistent.invalid', port=443): Max retries exceeded with url: /_apis (Caused by NewConnectionError('<urllib3.connection.HTTPSConnection object at 0x00000122EE385410>: Failed to establish a new connection: [Errno 11001] getaddrinfo failed'))

@@ -8,6 +8,7 @@
     <Project Path="src/Jidota/Jidota.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/Jidota.ProcessHelper/Jidota.ProcessHelper.csproj" />
     <Project Path="tests/Jidota.Tests/Jidota.Tests.csproj" />
   </Folder>
 </Solution>

@@ -1,0 +1,2 @@
+WARNING: The Azure DevOps Extension for the Azure CLI does not support Azure DevOps Server.
+ERROR: Error occurred in request., ConnectionError: HTTPSConnectionPool(host='localhost', port=9): Max retries exceeded with url: /_apis (Caused by NewConnectionError('<urllib3.connection.HTTPSConnection object at 0x000001C75BA21650>: Failed to establish a new connection: [WinError 10061] No connection could be made because the target machine actively refused it'))

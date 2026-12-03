@@ -22,6 +22,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Jidota\Jidota.csproj" />
+    <!-- Child process of the process runner tests (ticket 07), copied next to the tests. -->
+    <ProjectReference Include="..\Jidota.ProcessHelper\Jidota.ProcessHelper.csproj" />
   </ItemGroup>
 
   <ItemGroup>
