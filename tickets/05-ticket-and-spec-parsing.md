@@ -1,5 +1,6 @@
 # 05 — Ticket and spec parsing and validation
 
+**Status:** done
 **Depends on:** 01
 **Reference:** ARCHITECTURE.md §2.2 (YAML), §5 (Ticket, spec; Work item), §9.2 (Input), §11 (Caught
 at validation)
@@ -29,6 +30,13 @@ effect. Ticket and spec bodies are untrusted (§9.2).
    | A ticket depending on itself | `depends on itself` |
    | Body with neither `id` nor `child_specs` | `neither a ticket nor a spec` |
 
+   Two entry points decide which of the first and last rows applies to a yaml block with neither
+   `id` nor `child_specs`:
+   - **A Project item** (poller and scheduler, tickets 26–27): an item without `child_specs` is a
+     ticket, so a missing `id` gives `invalid ticket yaml` (§11, ticket 26).
+   - **Any issue** (a target of `jidota run`, ticket 29, which may be a ticket or a spec): neither
+     `id` nor `child_specs` gives `neither a ticket nor a spec`.
+
 5. References are compared whole, never by substring: `#33` must never match `#330` (trap of §11).
 
 Constraint: the parser never executes or interprets a value; values reach other modules only as
@@ -49,8 +57,8 @@ typed fields.
 
 ## Acceptance criteria
 
-- [ ] Every field of a ticket and of a spec is read from the first yaml block only
-- [ ] Each validation case gives its exact reason and no partial ticket
-- [ ] `[HUMAN]` tickets are flagged from the title
-- [ ] Scope work items are read with their tracker, id and title
-- [ ] No reference is matched by substring
+- [x] Every field of a ticket and of a spec is read from the first yaml block only
+- [x] Each validation case gives its exact reason and no partial ticket
+- [x] `[HUMAN]` tickets are flagged from the title
+- [x] Scope work items are read with their tracker, id and title
+- [x] No reference is matched by substring
