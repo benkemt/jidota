@@ -1,5 +1,6 @@
 # 06 — Job naming, touches overlap and remote patterns
 
+**Status:** done
 **Depends on:** 05
 **Reference:** ARCHITECTURE.md §5 (job id), §7.4 (Touches), §9.2 (Validation, Path traversal,
 Option injection)
@@ -52,8 +53,8 @@ repository host, so the scheduler and the PR stage share one tested implementati
 
 ## Acceptance criteria
 
-- [ ] Subject, slug and job id match the `factory.py` rules on the samples above
-- [ ] Overlap never compares tickets of two repositories
-- [ ] A ticket with no `touches` overlaps every ticket of its repository
-- [ ] Every Azure DevOps and GitHub remote form above is recognised; others are `unknown host`
-- [ ] Branch values starting with `-` are rejected
+- [x] Subject, slug and job id match the `factory.py` rules on the samples above
+- [x] Overlap never compares tickets of two repositories
+- [x] A ticket with no `touches` overlaps every ticket of its repository
+- [x] Every Azure DevOps and GitHub remote form above is recognised; others are `unknown host`
+- [x] Branch values starting with `-` are rejected
