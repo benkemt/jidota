@@ -1,5 +1,6 @@
 # 03 — Logging setup and log rules
 
+**Status:** done
 **Depends on:** 01
 **Reference:** ARCHITECTURE.md §2.2 (Logging), §10 (Observability), §10.1 (Logs), §10.2 (Tracing)
 
@@ -44,7 +45,7 @@ one JSON object.
 
 ## Acceptance criteria
 
-- [ ] One JSON file per day is written in the logs folder
-- [ ] Lines inside a job scope carry `job_id`; inside a run scope also `run_id` and `session_id`
-- [ ] No helper writes a process's stdout to the log
-- [ ] Untrusted values are logged truncated
+- [x] One JSON file per day is written in the logs folder
+- [x] Lines inside a job scope carry `job_id`; inside a run scope also `run_id` and `session_id`
+- [x] No helper writes a process's stdout to the log
+- [x] Untrusted values are logged truncated

@@ -11,9 +11,10 @@ namespace Jidota;
 /// </summary>
 internal static class JidotaHost
 {
-    public static HostApplicationBuilder CreateBuilder(string[] args)
+    public static HostApplicationBuilder CreateBuilder(string[] args, LoggingOptions logging)
     {
         var builder = Host.CreateApplicationBuilder(args);
+        builder.Logging.AddJidotaLogging(logging);
         ConfigureServices(builder.Services);
         return builder;
     }

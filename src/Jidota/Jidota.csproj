@@ -24,6 +24,10 @@
     <PackageReference Include="System.CommandLine" Version="2.0.15" />
     <!-- Aligned with the net10.0 target framework. -->
     <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.15" />
+    <!-- Logging: Microsoft.Extensions.Logging + Serilog, compact JSON, one file per day (§2.2, §10.1). -->
+    <PackageReference Include="Serilog.Extensions.Logging" Version="11.0.0" />
+    <PackageReference Include="Serilog.Formatting.Compact" Version="3.0.0" />
+    <PackageReference Include="Serilog.Sinks.File" Version="7.0.0" />
   </ItemGroup>
 
   <!--
@@ -33,11 +37,7 @@
     jidota is one version of the agents.
   -->
   <ItemGroup>
-    <None Include="..\..\Factory\**\*" Exclude="..\..\Factory\**\__pycache__\**;..\..\Factory\**\*.pyc"
-          Link="plugin\%(RecursiveDir)%(Filename)%(Extension)"
-          CopyToOutputDirectory="PreserveNewest"
-          CopyToPublishDirectory="PreserveNewest"
-          Pack="false" />
+    <None Include="..\..\Factory\**\*" Exclude="..\..\Factory\**\__pycache__\**;..\..\Factory\**\*.pyc" Link="plugin\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Pack="false" />
   </ItemGroup>
 
   <ItemGroup>
