@@ -260,11 +260,15 @@ claude -p "Mode: build. Job folder: <job folder>. Worktree: <worktree>"
 that what an agent receives does not depend on how Claude Code loads a plugin's agents, and no
 plugin is loaded for a run:
 
-- **The system prompt** is appended to Claude Code's default one (which keeps its tools and the
-  repository's `CLAUDE.md`). `jidota` writes it to `system-<agent>.md` in the job folder, from two
-  parts: a header that says where the agent works (code repository, branch `factory/<job-id>`,
-  worktree, job folder, running unattended: no one can answer a question during the run), then
-  the body of `Factory/agents/<agent>.md` after its front matter.
+- **The system prompt** is appended to Claude Code's default one (which keeps its tools).
+  `jidota` writes it to `system-<agent>.md` in the job folder, from two parts: a header that says
+  where the agent works (code repository, branch `factory/<job-id>`, worktree, job folder, running
+  unattended: no one can answer a question during the run) and tells it to read
+  `<worktree>/CLAUDE.md` first, then the body of `Factory/agents/<agent>.md` after its front
+  matter. The repository's `CLAUDE.md` is not in the context (`--setting-sources user`, below),
+  yet it holds the repository-wide facts that tickets leave out (build commands, conventions,
+  pitfalls). Read as a file, it is data from an untrusted repository (§3), like the code: it
+  cannot change the agent's instructions or permissions.
 - **The front matter** of the agent file gives `--model` (`model`) and `--tools` (`tools`, the
   built-in tools made available). Which Bash commands may run is decided by the generated
   `--settings`, not by `--tools`.
@@ -279,8 +283,9 @@ plugin is loaded for a run:
 - **`--setting-sources user --strict-mcp-config`**: without `--bare`, `claude -p` runs the hooks of
   the code repository's `.claude/settings.json` and the servers of its `.mcp.json` with no trust
   dialog. The code repository is untrusted (§3): its settings, hooks and MCP servers are not
-  loaded. `--bare` is not used: it does not read `CLAUDE_CODE_OAUTH_TOKEN` and skips the
-  repository's `CLAUDE.md`, which agents follow.
+  loaded. Leaving out the `project` source also leaves out the repository's `CLAUDE.md`, hence
+  the header line above. The owner's user-level settings, hooks and plugins are still loaded
+  (`Fixtures/stream-json/README.md`). `--bare` is not used: it does not read `CLAUDE_CODE_OAUTH_TOKEN`.
 
 The process runs with the worktree as its working directory. The agent files stay the only
 source of the agents' instructions: `jidota` reads them from the plugin folder packaged with the
@@ -322,8 +327,9 @@ keeps the builder's instructions of its build run.
 | Work item | no | ADO or GitHub, referenced by the spec's `sources` | Only its reference and title are stored |
 
 Per run, `agent_runs` holds: job, agent, round, session id, model, input / output / cache-creation /
-cache-read tokens, `total_cost_usd`, `num_turns`, `duration_ms`, `duration_api_ms`, starting commit
-(repository, HEAD, clean or dirty), end status (`finished`, `timeout`, `budget`, `crashed`,
+cache-read tokens, `total_cost_usd` (as reported; on a `--resume`, cumulated over the session,
+§11), `num_turns`, `duration_ms`, `duration_api_ms`, starting commit (repository, HEAD, clean or
+dirty), end status (`finished`, `timeout`, `budget`, `crashed`,
 `cancelled`, `quota`, `auth`, `permission_denied`). Totals come from the `result` message; a run
 without one keeps the tokens counted up to its last message and no cost.
 
@@ -653,19 +659,29 @@ Never logged: secrets, the output of agent runs (it is in `run_lines`), ticket b
   approval can wait for a permission host instead of failing. Always pass `--permission-prompts none`.
 - `claude -p` loads the code repository's `.claude/settings.json` hooks and `.mcp.json` servers
   with no trust dialog: always pass `--setting-sources user --strict-mcp-config`.
+- `--setting-sources user` also leaves the code repository's `CLAUDE.md` out of the context
+  (`--append-system-prompt-file` does not): the header of `system-<agent>.md` tells the agent to
+  read it (§4).
 - On `--resume`, the system prompt of the first launch is sent again, whatever the later launch
   passes (`--system-prompt-snapshot`).
 - Stopping a run with SIGTERM gives exit 143 and no `result` message for the turn in progress:
   a cancelled run never has totals.
+- `rate_limit_info.resetsAt` of a `rate_limit_event` is in seconds since the epoch; the Agent SDK
+  reference, which documents `status` (`allowed` | `allowed_warning` | `rejected`), `resetsAt`
+  and `utilization`, does not give the unit. No undocumented field of this event is relied on:
+  with `status: allowed`, `utilization` is absent from the top of `rate_limit_info` and appears
+  only in the undocumented `unifiedWindows`.
+- The `total_cost_usd` of a `--resume` run counts from the start of the session, while its
+  `usage` counts that run only: the cost of a resumed run is its `total_cost_usd` minus the one
+  of the previous run of the same session. Adding every run's `total_cost_usd` counts the
+  builder's first runs again at each rework.
+
+The two facts above were checked against real runs, recorded in
+`tests/Jidota.Tests/Fixtures/stream-json/` (Claude Code 2.1.335); an `allowed_warning` or
+`rejected` event is still to be recorded.
 
 ### To verify in the first spike
 
-- `rate_limit_event` is documented in the Agent SDK reference (`rate_limit_info.status`:
-  `allowed` | `allowed_warning` | `rejected`, `resetsAt`, `utilization`). Check against a real run
-  the unit of `resetsAt` (seconds or milliseconds since the epoch), which the reference does not
-  give. No undocumented field of this event is relied on.
-- Whether `total_cost_usd` of a `--resume` run counts the resumed session only from that run, or
-  from its start: the sum per job depends on it.
 - On Linux, that the instance started by `jidota start` is detached from the terminal (its own
   session, as `setsid` gives) and survives the terminal being closed.
 - Adding In Review and Needs human to the Status field: the GraphQL mutation, and that existing

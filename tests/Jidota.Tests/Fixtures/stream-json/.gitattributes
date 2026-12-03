@@ -1,0 +1,3 @@
+# The fixtures are stdout of claude -p, replayed byte for byte by the fake claude (ticket 16):
+# no end-of-line conversion, or a checkout with core.autocrlf would add a CR to every line.
+*.jsonl -text

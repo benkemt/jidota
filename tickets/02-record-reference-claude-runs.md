@@ -1,5 +1,6 @@
 # 02 — Reference `claude -p` runs recorded as test fixtures
 
+**Status:** done
 **Depends on:** 01
 **Reference:** ARCHITECTURE.md §4 (One agent run), §7.1 (Retry), §11 (Traps already met, To verify
 in the first spike)
@@ -57,8 +58,8 @@ Read the fixture README: each of the three questions has an answer with the fixt
 
 ## Acceptance criteria
 
-- [ ] The six fixtures exist (`rate-limit.jsonl` may be missing, with the reason in the README)
-- [ ] `permission-denied.jsonl` holds both the `system`/`permission_denied` message and a
+- [x] The six fixtures exist (`rate-limit.jsonl` may be missing, with the reason in the README)
+- [x] `permission-denied.jsonl` holds both the `system`/`permission_denied` message and a
       non-empty `permission_denials` in `result`
-- [ ] The README answers the three questions, citing the fixture lines
-- [ ] No fixture contains a token, a user name or a home path of the recording machine
+- [x] The README answers the three questions, citing the fixture lines
+- [x] No fixture contains a token, a user name or a home path of the recording machine
