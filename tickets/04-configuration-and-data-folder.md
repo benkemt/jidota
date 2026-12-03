@@ -1,5 +1,6 @@
 # 04 — Configuration, data folder and local secrets
 
+**Status:** done
 **Depends on:** 01
 **Reference:** ARCHITECTURE.md §2.2 (Configuration, Paths, Secret at rest), §5 (Data: Configuration,
 Secrets), §8.3 (Limits), §9.1 (Identity), §9.3 (Secrets)
@@ -56,8 +57,8 @@ Write a config and a secret through a small test harness, then inspect the files
 
 ## Acceptance criteria
 
-- [ ] The same code finds `<data>/jidota/` on Windows and Linux
-- [ ] Every field of the table is read, with its default
-- [ ] The password is never written to `config.json`
-- [ ] On Linux, `secrets.json` and `api.token` are 0600; on Windows the password is DPAPI-protected
-- [ ] A missing configuration fails with a message naming `jidota init`
+- [x] The same code finds `<data>/jidota/` on Windows and Linux
+- [x] Every field of the table is read, with its default
+- [x] The password is never written to `config.json`
+- [x] On Linux, `secrets.json` and `api.token` are 0600; on Windows the password is DPAPI-protected
+- [x] A missing configuration fails with a message naming `jidota init`

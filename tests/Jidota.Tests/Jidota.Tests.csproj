@@ -17,6 +17,7 @@
     <PackageReference Include="NSubstitute" Version="6.2.0" />
     <PackageReference Include="Testcontainers.PostgreSql" Version="4.17.0" />
     <PackageReference Include="bunit" Version="2.15.2" />
+    <PackageReference Include="Xunit.SkippableFact" Version="1.5.85" />
   </ItemGroup>
 
   <ItemGroup>
