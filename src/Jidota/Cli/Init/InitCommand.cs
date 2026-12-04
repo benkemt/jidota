@@ -33,8 +33,9 @@ internal static class InitCommand
         var secrets = new LocalSecrets(paths);
         var container = new PostgresContainer(new DockerHost(runner), secrets, new PostgresProbe(), loggers.CreateLogger<PostgresContainer>());
 
+        // init sends no PR body and writes no row: the GitHub host has no secret to mask.
         var initializer = new Initializer(
-            paths, new Prerequisites(runner), new GitHubHost(retry), container, secrets, new SchemaMigrator(),
+            paths, new Prerequisites(runner), new GitHubHost(retry, Recording.SecretSet.Empty), container, secrets, new SchemaMigrator(),
             Console.In, output, error, loggers.CreateLogger<Initializer>());
         return await initializer.RunAsync(cancellationToken).ConfigureAwait(false);
     }

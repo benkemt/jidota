@@ -1,3 +1,4 @@
+using Jidota.Recording;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
@@ -11,8 +12,12 @@ namespace Jidota.Data;
 /// There is deliberately no method that deletes a job or updates a job event (§5); the context refuses
 /// both anyway (<see cref="JidotaDbContext"/>).
 /// </para>
+/// <para>
+/// Every row is masked by <paramref name="masker"/> before it is written (<see cref="MaskingInterceptor"/>,
+/// ticket 14): no secret is stored, whichever module writes (Invariants 7 and 11).
+/// </para>
 /// </summary>
-internal sealed class JidotaDatabase(string connectionString)
+internal sealed class JidotaDatabase(string connectionString, ISecretMasker masker)
 {
     /// <summary>Who writes jidota's own transitions in <c>job_events</c>.</summary>
     public const string Jidota = "jidota";
@@ -28,12 +33,15 @@ internal sealed class JidotaDatabase(string connectionString)
         }.ConnectionString;
 
     /// <summary>The database of <c>config.json</c>, with the password of <c>secrets.json</c>.</summary>
-    public static JidotaDatabase From(JidotaConfig config, LocalSecrets secrets) =>
+    public static JidotaDatabase From(JidotaConfig config, LocalSecrets secrets, ISecretMasker masker) =>
         new(ConnectionString(config.Postgres, secrets.ReadPostgresPassword()
-            ?? throw new ConfigurationException("No PostgreSQL password in secrets.json: run `jidota init` first.")));
+            ?? throw new ConfigurationException("No PostgreSQL password in secrets.json: run `jidota init` first.")), masker);
 
     public JidotaDbContext CreateContext() =>
-        new(new DbContextOptionsBuilder<JidotaDbContext>().UseNpgsql(connectionString).Options);
+        new(new DbContextOptionsBuilder<JidotaDbContext>()
+            .UseNpgsql(connectionString)
+            .AddInterceptors(new MaskingInterceptor(masker))
+            .Options);
 
     /// <summary>Applies the pending migrations; a database already up to date is left as is. Run by <c>jidota init</c> (ticket 13).</summary>
     public async Task MigrateAsync(CancellationToken cancellationToken = default)
@@ -239,6 +247,7 @@ internal interface ISchemaMigrator
 
 internal sealed class SchemaMigrator : ISchemaMigrator
 {
+    // Migrations write no row through the context: there is nothing for a masker to mask.
     public Task MigrateAsync(PostgresConnection postgres, string password, CancellationToken cancellationToken = default) =>
-        new JidotaDatabase(JidotaDatabase.ConnectionString(postgres, password)).MigrateAsync(cancellationToken);
+        new JidotaDatabase(JidotaDatabase.ConnectionString(postgres, password), SecretSet.Empty).MigrateAsync(cancellationToken);
 }

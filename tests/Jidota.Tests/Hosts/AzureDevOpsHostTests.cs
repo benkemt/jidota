@@ -17,7 +17,7 @@ public sealed class AzureDevOpsHostTests
 
     private readonly FakeCli _az = new();
 
-    private AzureDevOpsHost Host => new(new CliRetry(_az, NullLogger<CliRetry>.Instance, new CliRetryOptions { BaseDelay = TimeSpan.FromMilliseconds(1) }));
+    private AzureDevOpsHost Host => new(new CliRetry(_az, NullLogger<CliRetry>.Instance, new CliRetryOptions { BaseDelay = TimeSpan.FromMilliseconds(1) }), Jidota.Recording.SecretSet.Empty);
 
     private static string Fixture(string name) => File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "az", name));
 

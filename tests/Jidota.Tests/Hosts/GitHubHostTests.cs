@@ -13,7 +13,7 @@ public sealed class GitHubHostTests
 
     private readonly FakeCli _gh = new();
 
-    private GitHubHost Host => new(new CliRetry(_gh, NullLogger<CliRetry>.Instance, new CliRetryOptions { BaseDelay = TimeSpan.FromMilliseconds(1) }));
+    private GitHubHost Host => new(new CliRetry(_gh, NullLogger<CliRetry>.Instance, new CliRetryOptions { BaseDelay = TimeSpan.FromMilliseconds(1) }), Jidota.Recording.SecretSet.Empty);
 
     private static string Fixture(string name) => File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "gh", name));
 

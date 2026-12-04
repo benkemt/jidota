@@ -43,7 +43,7 @@ internal interface IAzureDevOpsHost
     Task LinkWorkItemsAsync(RemoteRepository repository, int number, IReadOnlyList<int> workItemIds, CancellationToken cancellationToken = default);
 }
 
-internal sealed class AzureDevOpsHost(CliRetry retry) : IAzureDevOpsHost
+internal sealed class AzureDevOpsHost(CliRetry retry, Recording.ISecretMasker masker) : IAzureDevOpsHost
 {
     private const string Az = "az";
 
@@ -94,7 +94,7 @@ internal sealed class AzureDevOpsHost(CliRetry retry) : IAzureDevOpsHost
         string body, string jobFolder, CancellationToken cancellationToken = default)
     {
         var ado = Checked(repository);
-        var stdout = await WithDescriptionFileAsync(Description(body, jobFolder), file => RunAsync(ado,
+        var stdout = await WithDescriptionFileAsync(Description(masker.Mask(body), jobFolder), file => RunAsync(ado,
             ["repos", "pr", "create", "--draft", "true", "--project", Value(ado.Project!), "--repository", Value(ado.Name),
              "--source-branch", Branch(branch), "--target-branch", Branch(startBranch), "--title", Value(subject), "--description", $"@{file}"],
             cancellationToken)).ConfigureAwait(false);
@@ -106,7 +106,7 @@ internal sealed class AzureDevOpsHost(CliRetry retry) : IAzureDevOpsHost
         CancellationToken cancellationToken = default)
     {
         var ado = Checked(repository);
-        return WithDescriptionFileAsync(Description(body, jobFolder), file => RunAsync(ado,
+        return WithDescriptionFileAsync(Description(masker.Mask(body), jobFolder), file => RunAsync(ado,
             ["repos", "pr", "update", "--id", Number(number), "--title", Value(subject), "--description", $"@{file}"], cancellationToken));
     }
 
@@ -154,7 +154,8 @@ internal sealed class AzureDevOpsHost(CliRetry retry) : IAzureDevOpsHost
     }
 
     // Text goes through a file, never as an argument (§9.2): the description is written here, so no
-    // caller can pass it any other way. The file is removed once az has read it.
+    // caller can pass it any other way. It is masked before it is cut to fit (ticket 14): a secret cut
+    // in two by the limit would no longer match. The file is removed once az has read it.
     private static async Task<T> WithDescriptionFileAsync<T>(string description, Func<string, Task<T>> run)
     {
         var file = Path.Combine(Path.GetTempPath(), $"jidota-pr-{Guid.NewGuid():N}.md");

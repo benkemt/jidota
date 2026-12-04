@@ -114,7 +114,7 @@ internal interface IGitHubHost
     Task ClosePullRequestAsync(string repository, int number, CancellationToken cancellationToken = default);
 }
 
-internal sealed partial class GitHubHost(CliRetry retry) : IGitHubHost
+internal sealed partial class GitHubHost(CliRetry retry, Recording.ISecretMasker masker) : IGitHubHost
 {
     private const string Gh = "gh";
 
@@ -311,8 +311,9 @@ internal sealed partial class GitHubHost(CliRetry retry) : IGitHubHost
     }
 
     // Text goes through a file, never as an argument (§9.2): the body is written here, so no caller
-    // can pass it any other way. The file is removed once gh has read it.
-    private static Task<T> WithBodyFileAsync<T>(string body, Func<string, Task<T>> run) => WithTextFileAsync(body, ".md", run);
+    // can pass it any other way, and masked here, so no secret is published (ticket 14, Invariant 11).
+    // The file is removed once gh has read it.
+    private Task<T> WithBodyFileAsync<T>(string body, Func<string, Task<T>> run) => WithTextFileAsync(masker.Mask(body), ".md", run);
 
     private static async Task<T> WithTextFileAsync<T>(string text, string extension, Func<string, Task<T>> run)
     {

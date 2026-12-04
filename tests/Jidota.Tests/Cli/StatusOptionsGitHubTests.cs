@@ -17,7 +17,7 @@ public sealed class StatusOptionsGitHubTests
         var name = Environment.GetEnvironmentVariable("JIDOTA_TEST_PROJECT");
         Skip.If(string.IsNullOrEmpty(name), "JIDOTA_TEST_PROJECT is not set");
         var project = GitHubProject.Parse(name!);
-        var host = new GitHubHost(new CliRetry(new ProcessRunner(NullLogger<ProcessRunner>.Instance), NullLogger<CliRetry>.Instance, new CliRetryOptions()));
+        var host = new GitHubHost(new CliRetry(new ProcessRunner(NullLogger<ProcessRunner>.Instance), NullLogger<CliRetry>.Instance, new CliRetryOptions()), Jidota.Recording.SecretSet.Empty);
 
         var field = await host.StatusFieldAsync(project);
         Assert.NotNull(field);

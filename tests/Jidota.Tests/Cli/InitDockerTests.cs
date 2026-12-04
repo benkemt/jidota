@@ -76,7 +76,7 @@ public sealed class InitDockerTests : IAsyncLifetime
         Assert.DoesNotContain(password, File.ReadAllText(_bed.Paths.ConfigFile));
 
         // The tables of ticket 11 exist, and no migration is pending.
-        var database = JidotaDatabase.From(config, _bed.Secrets);
+        var database = JidotaDatabase.From(config, _bed.Secrets, Jidota.Recording.SecretSet.Empty);
         Assert.Empty(await database.PendingMigrationsAsync());
         await using (var db = database.CreateContext())
         {

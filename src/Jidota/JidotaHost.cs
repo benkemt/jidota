@@ -33,6 +33,13 @@ internal static class JidotaHost
         // the command that loads the configuration (`serve`, ticket 32).
         services.AddSingleton<IGitHost, GitHost>();
 
+        // Recording/ (ticket 14): the masker every row and every PR body goes through. Its secret set is
+        // built by RefreshAsync at the start of `serve` (ticket 32) and of each run (ticket 18); it needs
+        // LocalSecrets, registered by `serve` with the paths of the data folder.
+        services.AddSingleton<ICliTokens, CliTokens>();
+        services.AddSingleton<Recording.SecretMasker>();
+        services.AddSingleton<Recording.ISecretMasker>(provider => provider.GetRequiredService<Recording.SecretMasker>());
+
         // Hosts/GitHub (ticket 09).
         services.AddSingleton<IGitHubHost, GitHubHost>();
 

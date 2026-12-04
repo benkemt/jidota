@@ -1,5 +1,6 @@
 # 14 — Secret masking
 
+**Status:** done
 **Depends on:** 04, 07
 **Reference:** ARCHITECTURE.md §4 (Recording/), §9.3 (Secrets), §12 (Invariants 7, 11); feature
 "Code factory runs unattended and records every agent run"
@@ -44,8 +45,8 @@ or published.
 
 ## Acceptance criteria
 
-- [ ] Every source of the table feeds the secret set
-- [ ] Values under 8 characters and variables with other names are left alone
-- [ ] Masking runs before any database write and any PR body
-- [ ] A failing source is skipped without failing the run
-- [ ] The secret set never appears in a log
+- [x] Every source of the table feeds the secret set
+- [x] Values under 8 characters and variables with other names are left alone
+- [x] Masking runs before any database write and any PR body
+- [x] A failing source is skipped without failing the run
+- [x] The secret set never appears in a log

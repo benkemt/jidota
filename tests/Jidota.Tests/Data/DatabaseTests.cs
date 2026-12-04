@@ -1,6 +1,7 @@
 using System.Reflection;
 using Jidota.Data;
 using Jidota.Hosts;
+using Jidota.Recording;
 using Jidota.Spec;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
@@ -38,7 +39,7 @@ public sealed class DatabaseTests(PostgresFixture postgres) : IClassFixture<Post
 {
     private async Task<JidotaDatabase> MigratedAsync()
     {
-        var database = new JidotaDatabase(await postgres.NewDatabaseAsync());
+        var database = new JidotaDatabase(await postgres.NewDatabaseAsync(), SecretSet.Empty);
         await database.MigrateAsync();
         return database;
     }
@@ -76,7 +77,7 @@ public sealed class DatabaseTests(PostgresFixture postgres) : IClassFixture<Post
     [Fact]
     public async Task Migrations_apply_on_an_empty_database_and_a_second_apply_is_a_no_op()
     {
-        var database = new JidotaDatabase(await postgres.NewDatabaseAsync());
+        var database = new JidotaDatabase(await postgres.NewDatabaseAsync(), SecretSet.Empty);
         Assert.NotEmpty(await database.PendingMigrationsAsync());
 
         await database.MigrateAsync();
@@ -179,7 +180,7 @@ public sealed class DatabaseTests(PostgresFixture postgres) : IClassFixture<Post
     public async Task The_start_check_fails_on_a_database_with_a_pending_migration()
     {
         var connectionString = await postgres.NewDatabaseAsync();
-        var database = new JidotaDatabase(connectionString);
+        var database = new JidotaDatabase(connectionString, SecretSet.Empty);
 
         var refused = await Assert.ThrowsAsync<InstanceStartException>(() => database.StartInstanceAsync());
         Assert.Contains("pending migration", refused.Message);
@@ -197,7 +198,7 @@ public sealed class DatabaseTests(PostgresFixture postgres) : IClassFixture<Post
     public async Task A_second_connection_cannot_take_the_advisory_lock_while_the_first_holds_it()
     {
         var connectionString = await postgres.NewDatabaseAsync();
-        var database = new JidotaDatabase(connectionString);
+        var database = new JidotaDatabase(connectionString, SecretSet.Empty);
         await database.MigrateAsync();
 
         var first = await InstanceLock.TryAcquireAsync(connectionString);
