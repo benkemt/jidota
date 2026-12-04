@@ -28,5 +28,9 @@ internal static class JidotaHost
         services.AddSingleton<IProcessRunner, ProcessRunner>();
         services.AddSingleton(new CliRetryOptions());
         services.AddSingleton<CliRetry>();
+
+        // Hosts/Git (ticket 08). Its GitFolders come from config.json (GitFolders.From), registered by
+        // the command that loads the configuration (`serve`, ticket 32).
+        services.AddSingleton<IGitHost, GitHost>();
     }
 }

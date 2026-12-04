@@ -29,4 +29,7 @@ internal sealed class JidotaPaths(string dataFolder)
 
     /// <summary>Default of the clones folder of <c>config.json</c>.</summary>
     public string DefaultClonesFolder => Path.Combine(Root, "clones");
+
+    /// <summary><c>&lt;data&gt;/jidota/worktrees/</c>: one worktree per job, <c>worktrees/&lt;job-id&gt;</c> (ticket 08).</summary>
+    public string WorktreesFolder => Path.Combine(Root, "worktrees");
 }

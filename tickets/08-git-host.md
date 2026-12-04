@@ -1,5 +1,6 @@
 # 08 — Git host: clones, worktrees and the job branch push
 
+**Status:** done
 **Depends on:** 04, 06, 07
 **Reference:** ARCHITECTURE.md §3 (Code repositories), §4 (Hosts/Git, Privilege rules), §5 (Clone,
 Worktree), §7.2 (Rollback), §7.4 (Git), §11 (Traps)
@@ -52,8 +53,8 @@ Rules:
 
 ## Acceptance criteria
 
-- [ ] Each operation of the table runs the exact command shown, with an argument list
-- [ ] No method can push a branch other than `factory/<job-id>`; no `--force` anywhere
-- [ ] The worktree is created with `--no-checkout` and filled separately
-- [ ] A dirty worktree is never removed
-- [ ] All tests run in a pipeline with only `git` installed
+- [x] Each operation of the table runs the exact command shown, with an argument list
+- [x] No method can push a branch other than `factory/<job-id>`; no `--force` anywhere
+- [x] The worktree is created with `--no-checkout` and filled separately
+- [x] A dirty worktree is never removed
+- [x] All tests run in a pipeline with only `git` installed

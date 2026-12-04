@@ -57,6 +57,15 @@ internal static partial class JobNaming
         return jobId;
     }
 
+    [GeneratedRegex(@"^\d{3,}-t\d+-[a-z0-9-]+$")]
+    private static partial Regex JobIdShape();
+
+    /// <summary>
+    /// Whether <paramref name="jobId"/> has the shape <see cref="JobId"/> gives. The git host checks it
+    /// before the id becomes a worktree folder or the pushed branch (ticket 08).
+    /// </summary>
+    public static bool IsJobId(string jobId) => JobIdShape().IsMatch(jobId);
+
     /// <summary>The job branch, the only one jidota pushes (Invariant 2).</summary>
     public static string Branch(string jobId) => $"factory/{jobId}";
 }
