@@ -32,5 +32,8 @@ internal static class JidotaHost
         // Hosts/Git (ticket 08). Its GitFolders come from config.json (GitFolders.From), registered by
         // the command that loads the configuration (`serve`, ticket 32).
         services.AddSingleton<IGitHost, GitHost>();
+
+        // Hosts/GitHub (ticket 09).
+        services.AddSingleton<IGitHubHost, GitHubHost>();
     }
 }

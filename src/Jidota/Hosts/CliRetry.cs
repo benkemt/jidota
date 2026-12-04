@@ -24,6 +24,12 @@ internal enum CliFailureKind
 /// <summary>The typed failure and its message; what to do next is the caller's (poll skipped, needs-human…).</summary>
 internal sealed record CliFailure(CliFailureKind Kind, string Message);
 
+/// <summary>A host call that failed after its retries, thrown by host methods that return a value (ticket 09).</summary>
+internal sealed class CliFailureException(CliFailure failure) : Exception(failure.Message)
+{
+    public CliFailure Failure { get; } = failure;
+}
+
 /// <summary>The result of a command that succeeded, or its failure.</summary>
 internal sealed record CliOutcome(ProcessResult Result, CliFailure? Failure)
 {

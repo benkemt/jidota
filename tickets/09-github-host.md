@@ -1,5 +1,6 @@
 # 09 — GitHub host: Project items, Status, issues and draft PRs
 
+**Status:** done
 **Depends on:** 07
 **Reference:** ARCHITECTURE.md §3 (GitHub Project + issues, PRs on GitHub), §4 (Hosts/GitHub), §9.2
 (Text sent to gh), §11 (Traps)
@@ -50,8 +51,8 @@ Project with the host and compare with the GitHub UI.
 
 ## Acceptance criteria
 
-- [ ] Every operation of the table builds the exact argv shown
-- [ ] PR bodies are only passed through a file
-- [ ] No method can mark a PR ready, approve or merge
-- [ ] The three PR states and the merge commit are read from `gh pr view`
-- [ ] All tests run without `gh` installed
+- [x] Every operation of the table builds the exact argv shown
+- [x] PR bodies are only passed through a file
+- [x] No method can mark a PR ready, approve or merge
+- [x] The three PR states and the merge commit are read from `gh pr view`
+- [x] All tests run without `gh` installed
