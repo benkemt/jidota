@@ -1,5 +1,6 @@
 # 16 — Fake `claude` executable for tests
 
+**Status:** done
 **Depends on:** 02
 **Reference:** ARCHITECTURE.md §2 (External tools … behind an interface), §2.2 (End-to-end without
 tokens)
@@ -49,8 +50,8 @@ tokens.
 
 ## Acceptance criteria
 
-- [ ] FakeClaude replays a fixture byte for byte
-- [ ] It writes the job files and commit a scenario asks for
-- [ ] It records its argv and working directory
-- [ ] It can hang until killed
-- [ ] It needs no network and no Claude account
+- [x] FakeClaude replays a fixture byte for byte
+- [x] It writes the job files and commit a scenario asks for
+- [x] It records its argv and working directory
+- [x] It can hang until killed
+- [x] It needs no network and no Claude account

@@ -24,6 +24,8 @@
     <ProjectReference Include="..\..\src\Jidota\Jidota.csproj" />
     <!-- Child process of the process runner tests (ticket 07), copied next to the tests. -->
     <ProjectReference Include="..\Jidota.ProcessHelper\Jidota.ProcessHelper.csproj" />
+    <!-- Stands in for `claude` (ticket 16): FakeClaude(.exe) is copied next to the tests. -->
+    <ProjectReference Include="..\FakeClaude\FakeClaude.csproj" />
   </ItemGroup>
 
   <ItemGroup>

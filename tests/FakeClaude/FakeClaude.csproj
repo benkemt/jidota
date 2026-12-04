@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Stands in for `claude` in the tests (ticket 16, ARCHITECTURE.md §2.2 "End-to-end without tokens"):
+    replays a recorded stream-json file and writes the job files an agent would write, with no network
+    and no Claude account. Built with the tests and copied next to them as FakeClaude(.exe).
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <AssemblyName>FakeClaude</AssemblyName>
+  </PropertyGroup>
+
+</Project>
