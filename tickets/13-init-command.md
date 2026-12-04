@@ -1,5 +1,6 @@
 # 13 — `jidota init`
 
+**Status:** done
 **Depends on:** 04, 09, 11, 12
 **Reference:** ARCHITECTURE.md §4 (Cli/Init), §5 (Configuration, Schema), §6 (Commands), §11 (To
 verify: Status options); features "JidoTa operated from one command", "Ready tickets picked up from
@@ -51,8 +52,8 @@ item previously at Ready is still at Ready.
 
 ## Acceptance criteria
 
-- [ ] Each prerequisite is reported, with the fix for a missing one
-- [ ] In Review and Needs human are added when missing; existing options and item values are kept
-- [ ] `config.json` holds every field, with no password
-- [ ] The container and tables exist after init; a second init changes nothing
-- [ ] `~/.claude/spec-factory.json` is never read
+- [x] Each prerequisite is reported, with the fix for a missing one
+- [x] In Review and Needs human are added when missing; existing options and item values are kept
+- [x] `config.json` holds every field, with no password
+- [x] The container and tables exist after init; a second init changes nothing
+- [x] `~/.claude/spec-factory.json` is never read

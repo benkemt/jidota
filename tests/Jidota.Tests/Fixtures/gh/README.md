@@ -16,3 +16,11 @@ process runner, so the tests never start `gh`. Recorded on 2026-12-04 for ticket
 | `scope-error.txt` | standard error of `gh project item-list 1 --owner @me --format json` with `GH_HOST=github.localhost` against a local server answering the GraphQL error `INSUFFICIENT_SCOPES` (header `X-Accepted-OAuth-Scopes: read:project`), as GitHub does for a token without the `project` scope; the message is gh's own |
 
 The edits remove the text of the owner's real tickets; they do not change the shape `gh` gives.
+
+Added on 2026-12-04 for ticket 13 (`jidota init`), gh 2.83.0:
+
+| Sample | How it was recorded |
+|---|---|
+| `field-options` | `gh api graphql -f query=<GitHubHost.OptionsQuery> -f fieldId=<Status field>` on the owner's test Project (Todo, Ready, In Progress, Done), unchanged |
+| `field-options-six`, `update-field-options` | on a temporary Project created for the check (`gh project create`, deleted afterwards), after `jidota init` added In Review and Needs human: the same query, then `gh api graphql --input <file>` with `GitHubHost.UpdateOptionsMutation` sending the six options as they were (a change of nothing), unchanged |
+| `auth-status` | `gh auth status --active --hostname github.com --json hosts`, unchanged: gh prints no token without `--show-token` |

@@ -39,8 +39,8 @@ internal static class JidotaHost
         // Hosts/AzureDevOps (ticket 10).
         services.AddSingleton<IAzureDevOpsHost, AzureDevOpsHost>();
 
-        // Hosts/Docker (ticket 12). PostgresContainer needs LocalSecrets (the paths of the data folder),
-        // registered by `jidota init` (ticket 13), which provisions the container.
+        // Hosts/Docker (ticket 12). The container is provisioned by `jidota init` (ticket 13), which does not
+        // build this host: Cli/Init/InitCommand creates its own services.
         services.AddSingleton<IDockerHost, DockerHost>();
         services.AddSingleton<Data.IDatabaseProbe, Data.PostgresProbe>();
         services.AddSingleton(new PostgresContainerOptions());

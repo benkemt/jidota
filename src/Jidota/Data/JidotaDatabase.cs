@@ -230,3 +230,15 @@ internal sealed class InstanceLock : IAsyncDisposable
 
 /// <summary><c>serve</c> refuses to start: another instance runs, or the database is behind its migrations.</summary>
 internal sealed class InstanceStartException(string message) : Exception(message);
+
+/// <summary>Applies the pending migrations of the database at a connection: the step of <c>jidota init</c> (ticket 13).</summary>
+internal interface ISchemaMigrator
+{
+    Task MigrateAsync(PostgresConnection postgres, string password, CancellationToken cancellationToken = default);
+}
+
+internal sealed class SchemaMigrator : ISchemaMigrator
+{
+    public Task MigrateAsync(PostgresConnection postgres, string password, CancellationToken cancellationToken = default) =>
+        new JidotaDatabase(JidotaDatabase.ConnectionString(postgres, password)).MigrateAsync(cancellationToken);
+}

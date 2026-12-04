@@ -201,6 +201,93 @@ public sealed class GitHubHostTests
         Assert.Equal(new PullRequestRef(42, "https://github.com/benkemt/demo-app/pull/42"), pr);
     }
 
+    // Ticket 13: the Status options of jidota init.
+    private const string FieldId = "PVTSSF_lAHOAXMC3M4BunGmzhsqw2s";
+
+    [Fact]
+    public async Task Single_select_options_are_read_with_their_color_and_description()
+    {
+        _gh.Answer("api graphql", Fixture("field-options.json"));
+
+        var options = await Host.SingleSelectOptionsAsync("PVTSSF_lAHOAXMC3M4Bna5tzhl_oLw");
+
+        Assert.Equal(
+            [
+                new SingleSelectOption("f75ad846", "Todo", "GREEN", "This item hasn't been started"),
+                new SingleSelectOption("8f4d7914", "Ready", "GREEN", ""),
+                new SingleSelectOption("47fc9ee4", "In Progress", "YELLOW", "This is actively being worked on"),
+                new SingleSelectOption("98236657", "Done", "PURPLE", "This has been completed"),
+            ],
+            options);
+        Assert.Equal(
+            ["api", "graphql", "-f", "query=" + GitHubHost.OptionsQuery, "-f", "fieldId=PVTSSF_lAHOAXMC3M4Bna5tzhl_oLw"],
+            _gh.Calls.Single().Arguments);
+    }
+
+    // The four options of the temporary Project as they were before jidota init added the two others.
+    private static List<SingleSelectOption> FourOfTheRecordedProject()
+    {
+        var six = System.Text.Json.JsonDocument.Parse(Fixture("field-options-six.json")).RootElement
+            .GetProperty("data").GetProperty("node").GetProperty("options").EnumerateArray()
+            .Select(o => new SingleSelectOption(o.GetProperty("id").GetString(), o.GetProperty("name").GetString()!,
+                o.GetProperty("color").GetString()!, o.GetProperty("description").GetString()!))
+            .ToList();
+        return [.. six.Where(o => o.Name is not ("In Review" or "Needs human"))];
+    }
+
+    [Fact]
+    public async Task Update_sends_the_whole_list_through_a_file_existing_options_with_their_ids()
+    {
+        _gh.Answer("api graphql --input", Fixture("update-field-options.json"));
+        var four = FourOfTheRecordedProject();
+        var options = Jidota.Cli.Init.StatusOptions.WithJidotaOptions(four)!;
+
+        await Host.UpdateSingleSelectOptionsAsync(FieldId, options);
+
+        Assert.Equal(["api", "graphql", "--input", "<file>"], _gh.Calls.Single().Arguments);
+        var (path, content) = Assert.Single(_gh.BodyFiles);
+        Assert.False(File.Exists(path));
+        var request = System.Text.Json.JsonDocument.Parse(content).RootElement;
+        Assert.Equal(GitHubHost.UpdateOptionsMutation, request.GetProperty("query").GetString());
+        var variables = request.GetProperty("variables");
+        Assert.Equal(FieldId, variables.GetProperty("fieldId").GetString());
+        var sent = variables.GetProperty("options").EnumerateArray().ToList();
+        Assert.Equal(["Todo", "Ready", "In Progress", "In Review", "Needs human", "Done"], sent.Select(o => o.GetProperty("name").GetString()));
+        foreach (var option in four)
+        {
+            var match = sent.Single(o => o.GetProperty("name").GetString() == option.Name);
+            Assert.Equal(option.Id, match.GetProperty("id").GetString());
+            Assert.Equal(option.Color, match.GetProperty("color").GetString());
+            Assert.Equal(option.Description, match.GetProperty("description").GetString());
+        }
+        // A new option has no id at all, not a null one.
+        Assert.All(sent.Where(o => o.GetProperty("name").GetString() is "In Review" or "Needs human"),
+            o => Assert.False(o.TryGetProperty("id", out _)));
+    }
+
+    [Fact]
+    public async Task An_update_that_gives_an_existing_option_a_new_id_fails()
+    {
+        // As if the mutation had replaced Ready (c2034cff): items set to it would have lost their value.
+        _gh.Answer("api graphql --input", Fixture("update-field-options.json").Replace("c2034cff", "0badc0de"));
+
+        var error = await Assert.ThrowsAsync<CliFailureException>(() =>
+            Host.UpdateSingleSelectOptionsAsync(FieldId, Jidota.Cli.Init.StatusOptions.WithJidotaOptions(FourOfTheRecordedProject())!));
+
+        Assert.Contains("Ready", error.Message);
+        Assert.DoesNotContain("Todo", error.Message);
+    }
+
+    [Fact]
+    public async Task A_scope_error_on_the_status_options_gives_the_refresh_hint()
+    {
+        _gh.Fail("api graphql", Fixture("scope-error.txt"));
+
+        var error = await Assert.ThrowsAsync<CliFailureException>(() => Host.SingleSelectOptionsAsync(FieldId));
+
+        Assert.Contains("gh auth refresh -s project`", error.Failure.Message);
+    }
+
     [Fact]
     public async Task A_scope_error_gives_the_refresh_hint()
     {
