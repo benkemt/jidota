@@ -1,0 +1,208 @@
+using System.Text;
+using System.Text.Json;
+
+namespace Jidota.Hosts;
+
+/// <summary>
+/// Every <c>az</c> call for pull requests on Azure DevOps Repos (ARCHITECTURE.md §4
+/// <c>Hosts/AzureDevOps</c>, ticket 10): the operations of the GitHub host, plus the link of the
+/// <c>(scope)</c> work items. The repository is a <see cref="RemoteRepository"/> of ticket 06: its
+/// organisation, project and name, URL-decoded. Each method throws <see cref="CliFailureException"/>
+/// with the typed failure of ticket 07 after the retries.
+/// </summary>
+/// <remarks>
+/// A pull request is opened as a draft, and no method publishes, approves or completes one
+/// (Invariant 2). Nothing is read from or written to a work item but the pull request link (§1 non-goal).
+/// </remarks>
+internal interface IAzureDevOpsHost
+{
+    /// <summary><c>https://dev.azure.com/&lt;org&gt;/&lt;project&gt;/_git/&lt;repo&gt;/pullrequest/&lt;n&gt;</c>, each part URL-encoded.</summary>
+    string PullRequestUrl(RemoteRepository repository, int number);
+
+    /// <summary>The active pull request whose source is <paramref name="branch"/>, or <c>null</c>.</summary>
+    Task<PullRequestRef?> FindOpenPullRequestAsync(RemoteRepository repository, string branch, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Opens a draft pull request of <paramref name="branch"/> into <paramref name="startBranch"/>; the
+    /// description is cut to fit Azure DevOps, pointing to <paramref name="jobFolder"/> (<see cref="AzureDevOpsHost.Description"/>).
+    /// </summary>
+    Task<PullRequestRef> CreateDraftPullRequestAsync(RemoteRepository repository, string startBranch, string branch, string subject,
+        string body, string jobFolder, CancellationToken cancellationToken = default);
+
+    /// <summary>Sets the title and the description (cut as at creation) of a pull request.</summary>
+    Task UpdatePullRequestAsync(RemoteRepository repository, int number, string subject, string body, string jobFolder,
+        CancellationToken cancellationToken = default);
+
+    /// <summary><c>active</c> → open, <c>completed</c> → merged, any other status → closed.</summary>
+    Task<PullRequestStatus> PullRequestStatusAsync(RemoteRepository repository, int number, CancellationToken cancellationToken = default);
+
+    /// <summary>Abandons a pull request (cancel of a job, §4).</summary>
+    Task ClosePullRequestAsync(RemoteRepository repository, int number, CancellationToken cancellationToken = default);
+
+    /// <summary>Links work items to a pull request; nothing else of the work items is touched.</summary>
+    Task LinkWorkItemsAsync(RemoteRepository repository, int number, IReadOnlyList<int> workItemIds, CancellationToken cancellationToken = default);
+}
+
+internal sealed class AzureDevOpsHost(CliRetry retry) : IAzureDevOpsHost
+{
+    private const string Az = "az";
+
+    /// <summary>The longest description Azure DevOps takes (<c>ADO_DESCRIPTION_MAX</c> of <c>factory.py</c>, §8.3).</summary>
+    public const int DescriptionMax = 4000;
+
+    /// <summary>Where a description too long is cut, leaving room for the pointer (<c>factory.py</c>: 4000 − 80).</summary>
+    public const int DescriptionCut = 3920;
+
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+
+    /// <summary>
+    /// <paramref name="body"/> when it fits in <see cref="DescriptionMax"/> characters; otherwise its first
+    /// <see cref="DescriptionCut"/> characters and <c>… truncated: see &lt;job folder&gt;</c>. A job folder
+    /// path long enough to pass the limit cuts the body earlier: the description never exceeds it.
+    /// </summary>
+    public static string Description(string body, string jobFolder)
+    {
+        if (body.Length <= DescriptionMax)
+            return body;
+        var pointer = $"\n\n… truncated: see {jobFolder}";
+        var cut = Math.Max(0, Math.Min(DescriptionCut, DescriptionMax - pointer.Length));
+        // Never split a surrogate pair: half a character is not text Azure DevOps can store.
+        if (cut > 0 && char.IsHighSurrogate(body[cut - 1]))
+            cut--;
+        var description = body[..cut] + pointer;
+        return description.Length <= DescriptionMax ? description : description[..DescriptionMax];
+    }
+
+    public string PullRequestUrl(RemoteRepository repository, int number)
+    {
+        var ado = Checked(repository);
+        return $"https://dev.azure.com/{Uri.EscapeDataString(ado.Owner)}/{Uri.EscapeDataString(ado.Project!)}"
+               + $"/_git/{Uri.EscapeDataString(ado.Name)}/pullrequest/{Number(number)}";
+    }
+
+    public async Task<PullRequestRef?> FindOpenPullRequestAsync(RemoteRepository repository, string branch, CancellationToken cancellationToken = default)
+    {
+        var ado = Checked(repository);
+        var stdout = await RunAsync(ado,
+            ["repos", "pr", "list", "--project", Value(ado.Project!), "--repository", Value(ado.Name), "--source-branch", Branch(branch),
+             "--status", "active"], cancellationToken).ConfigureAwait(false);
+        return Parse<List<PullRequest>>(stdout).Select(pr => new PullRequestRef(pr.PullRequestId, PullRequestUrl(ado, pr.PullRequestId)))
+            .FirstOrDefault();
+    }
+
+    public async Task<PullRequestRef> CreateDraftPullRequestAsync(RemoteRepository repository, string startBranch, string branch, string subject,
+        string body, string jobFolder, CancellationToken cancellationToken = default)
+    {
+        var ado = Checked(repository);
+        var stdout = await WithDescriptionFileAsync(Description(body, jobFolder), file => RunAsync(ado,
+            ["repos", "pr", "create", "--draft", "true", "--project", Value(ado.Project!), "--repository", Value(ado.Name),
+             "--source-branch", Branch(branch), "--target-branch", Branch(startBranch), "--title", Value(subject), "--description", $"@{file}"],
+            cancellationToken)).ConfigureAwait(false);
+        var number = Parse<PullRequest>(stdout).PullRequestId;
+        return new PullRequestRef(number, PullRequestUrl(ado, number));
+    }
+
+    public Task UpdatePullRequestAsync(RemoteRepository repository, int number, string subject, string body, string jobFolder,
+        CancellationToken cancellationToken = default)
+    {
+        var ado = Checked(repository);
+        return WithDescriptionFileAsync(Description(body, jobFolder), file => RunAsync(ado,
+            ["repos", "pr", "update", "--id", Number(number), "--title", Value(subject), "--description", $"@{file}"], cancellationToken));
+    }
+
+    public async Task<PullRequestStatus> PullRequestStatusAsync(RemoteRepository repository, int number, CancellationToken cancellationToken = default)
+    {
+        var ado = Checked(repository);
+        var stdout = await RunAsync(ado, ["repos", "pr", "show", "--id", Number(number)], cancellationToken).ConfigureAwait(false);
+        var pr = Parse<PullRequest>(stdout);
+        var state = pr.Status switch
+        {
+            "active" => PullRequestState.Open,
+            "completed" => PullRequestState.Merged,
+            _ => PullRequestState.Closed,
+        };
+        // An active pull request has a lastMergeCommit too, the merge Azure DevOps prepares
+        // (Fixtures/az/pr-show-active.json): it is the merge commit only once completed.
+        return new PullRequestStatus(state, state == PullRequestState.Merged ? pr.LastMergeCommit?.CommitId : null);
+    }
+
+    public Task ClosePullRequestAsync(RemoteRepository repository, int number, CancellationToken cancellationToken = default)
+    {
+        var ado = Checked(repository);
+        return RunAsync(ado, ["repos", "pr", "update", "--id", Number(number), "--status", "abandoned"], cancellationToken);
+    }
+
+    public async Task LinkWorkItemsAsync(RemoteRepository repository, int number, IReadOnlyList<int> workItemIds,
+        CancellationToken cancellationToken = default)
+    {
+        var ado = Checked(repository);
+        if (workItemIds.Count == 0)
+            return;
+        // `pr work-item add` only adds the pull request as an ArtifactLink relation of each work item
+        // (Fixtures/az/README.md): no field of a work item is written (§1 non-goal).
+        await RunAsync(ado, ["repos", "pr", "work-item", "add", "--id", Number(number), "--work-items", .. workItemIds.Select(Number)],
+            cancellationToken).ConfigureAwait(false);
+    }
+
+    // Every command ends with the organisation and JSON output.
+    private async Task<string> RunAsync(RemoteRepository ado, string[] arguments, CancellationToken cancellationToken)
+    {
+        var outcome = await retry.RunAsync(
+            new ProcessRequest(Az, [.. arguments, "--organization", $"https://dev.azure.com/{Value(ado.Owner)}", "-o", "json"]),
+            cancellationToken).ConfigureAwait(false);
+        return outcome.Failure is { } failure ? throw new CliFailureException(failure) : outcome.Result.Stdout;
+    }
+
+    // Text goes through a file, never as an argument (§9.2): the description is written here, so no
+    // caller can pass it any other way. The file is removed once az has read it.
+    private static async Task<T> WithDescriptionFileAsync<T>(string description, Func<string, Task<T>> run)
+    {
+        var file = Path.Combine(Path.GetTempPath(), $"jidota-pr-{Guid.NewGuid():N}.md");
+        await File.WriteAllTextAsync(file, description, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false)).ConfigureAwait(false);
+        try
+        {
+            return await run(file).ConfigureAwait(false);
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+    }
+
+    private static T Parse<T>(string stdout)
+    {
+        try
+        {
+            return JsonSerializer.Deserialize<T>(stdout, Json)
+                   ?? throw new CliFailureException(new CliFailure(CliFailureKind.Failed, "az gave no JSON"));
+        }
+        catch (JsonException e)
+        {
+            throw new CliFailureException(new CliFailure(CliFailureKind.Failed, $"az gave unreadable JSON: {e.Message}"));
+        }
+    }
+
+    private static RemoteRepository Checked(RemoteRepository repository) =>
+        repository.Kind == HostKind.AzureDevOps && repository.Project is not null
+            ? repository
+            : throw new ArgumentException($"{repository.Key} is not an Azure DevOps repository", nameof(repository));
+
+    // az reads a value starting with "@" as a file to load and one starting with "-" as an option:
+    // a name or title from a ticket must be neither (§9.2).
+    private static string Value(string value) =>
+        value.Length > 0 && value[0] is not ('@' or '-')
+            ? value
+            : throw new ArgumentException($"'{value}' starts with '@' or '-', which az would not read as a value", nameof(value));
+
+    private static string Branch(string branch) =>
+        GitRefName.Validate(branch) is { } reason ? throw new ArgumentException(reason, nameof(branch)) : Value(branch);
+
+    private static string Number(int number) =>
+        number > 0 ? number.ToString(System.Globalization.CultureInfo.InvariantCulture)
+            : throw new ArgumentOutOfRangeException(nameof(number), number, "an Azure DevOps id is positive");
+
+    // The JSON of az, as recorded in tests/Jidota.Tests/Fixtures/az/.
+    private sealed record PullRequest(int PullRequestId, string? Status, CommitRef? LastMergeCommit);
+
+    private sealed record CommitRef(string CommitId);
+}

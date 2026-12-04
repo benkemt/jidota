@@ -11,7 +11,7 @@ public sealed class GitHubHostTests
     private const string Branch = "factory/001-t1-first-job";
     private static readonly GitHubProject Project = new("benkemt", 2);
 
-    private readonly FakeGh _gh = new();
+    private readonly FakeCli _gh = new();
 
     private GitHubHost Host => new(new CliRetry(_gh, NullLogger<CliRetry>.Instance, new CliRetryOptions { BaseDelay = TimeSpan.FromMilliseconds(1) }));
 
@@ -264,44 +264,5 @@ public sealed class GitHubHostTests
     public void A_project_that_is_not_owner_number_is_refused(string value)
     {
         Assert.Throws<ArgumentException>(() => GitHubProject.Parse(value));
-    }
-
-    // Answers by the start of the argv; the last matching rule wins, a rule with `times` is used up.
-    // Captures the body file while it exists, since the host removes it after the call.
-    private sealed class FakeGh : IProcessRunner
-    {
-        private readonly List<(string Prefix, ProcessResult Result, int? Times)> _rules = [];
-
-        public List<ProcessRequest> Calls { get; } = [];
-
-        public List<(string Path, string Content)> BodyFiles { get; } = [];
-
-        public void Answer(string prefix, string stdout) => _rules.Add((prefix, new ProcessResult(0, stdout, ""), null));
-
-        public void Fail(string prefix, string stderr, int? times = null) => _rules.Add((prefix, new ProcessResult(1, "", stderr), times));
-
-        public Task<ProcessResult> RunAsync(ProcessRequest request, CancellationToken cancellationToken = default)
-        {
-            var arguments = request.Arguments.ToArray();
-            var bodyFile = Array.IndexOf(arguments, "--body-file");
-            if (bodyFile >= 0)
-            {
-                BodyFiles.Add((arguments[bodyFile + 1], File.ReadAllText(arguments[bodyFile + 1])));
-                arguments[bodyFile + 1] = "<file>";
-            }
-            Calls.Add(request with { Arguments = arguments });
-
-            var line = string.Join(' ', request.Arguments);
-            for (var i = _rules.Count - 1; i >= 0; i--)
-            {
-                var rule = _rules[i];
-                if (!line.StartsWith(rule.Prefix, StringComparison.Ordinal))
-                    continue;
-                if (rule.Times is { } times)
-                    _rules[i] = times > 1 ? rule with { Times = times - 1 } : rule with { Prefix = "\0used" };
-                return Task.FromResult(rule.Result);
-            }
-            return Task.FromResult(new ProcessResult(0, "", ""));
-        }
     }
 }

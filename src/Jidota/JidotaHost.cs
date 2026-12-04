@@ -35,5 +35,8 @@ internal static class JidotaHost
 
         // Hosts/GitHub (ticket 09).
         services.AddSingleton<IGitHubHost, GitHubHost>();
+
+        // Hosts/AzureDevOps (ticket 10).
+        services.AddSingleton<IAzureDevOpsHost, AzureDevOpsHost>();
     }
 }

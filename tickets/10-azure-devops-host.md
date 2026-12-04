@@ -1,5 +1,6 @@
 # 10 — Azure DevOps host: draft PRs and work item links
 
+**Status:** done
 **Depends on:** 06, 07
 **Reference:** ARCHITECTURE.md §3 (PRs on Azure DevOps), §4 (Hosts/AzureDevOps), §8.3 (ADO PR
 description), §9.2 (Text sent to az)
@@ -47,8 +48,8 @@ Rules and traps:
 
 ## Acceptance criteria
 
-- [ ] Every operation of the table builds the exact argv shown
-- [ ] `active`, `completed` and other statuses map to OPEN, MERGED, CLOSED
-- [ ] A description never exceeds 4000 characters
-- [ ] No call writes to a work item other than the PR link
-- [ ] All tests run without `az` installed
+- [x] Every operation of the table builds the exact argv shown
+- [x] `active`, `completed` and other statuses map to OPEN, MERGED, CLOSED
+- [x] A description never exceeds 4000 characters
+- [x] No call writes to a work item other than the PR link
+- [x] All tests run without `az` installed
