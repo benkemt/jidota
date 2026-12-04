@@ -1,5 +1,6 @@
 # 15 — `stream-json` reader and run recorder
 
+**Status:** done
 **Depends on:** 02, 11, 14
 **Reference:** ARCHITECTURE.md §4 (Recording/), §5 (Agent run, Tool call, Raw line), §7.1 (Retry:
 quota, permission denied), §11 (Traps); feature "Code factory runs unattended and records every
@@ -55,8 +56,8 @@ line masked as it arrives, extract the tool calls, and close the run with its to
 
 ## Acceptance criteria
 
-- [ ] Every line is stored masked, in order, as it arrives
-- [ ] Stored totals of a finished run equal its `result` values
-- [ ] `result` is found by type even if other lines follow it
-- [ ] Each end status of the list is derived from its fixture
-- [ ] A run without `result` keeps partial tokens and no cost
+- [x] Every line is stored masked, in order, as it arrives
+- [x] Stored totals of a finished run equal its `result` values
+- [x] `result` is found by type even if other lines follow it
+- [x] Each end status of the list is derived from its fixture
+- [x] A run without `result` keeps partial tokens and no cost

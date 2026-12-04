@@ -19,6 +19,7 @@ public partial class StreamJsonFixturesTests
     [InlineData("permission-denied.jsonl")]
     [InlineData("resume.jsonl")]
     [InlineData("budget.jsonl")]
+    [InlineData("auth.jsonl")]
     public void Fixture_exists(string file)
     {
         Assert.True(File.Exists(Path.Combine(FixtureFolder, file)), $"missing {file}");

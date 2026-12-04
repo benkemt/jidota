@@ -46,7 +46,17 @@ of a plugin installed for the user: `--setting-sources user` keeps user-level ho
 | `resume.jsonl` | `--resume` of the session of `finished.jsonl`, `system-b.md`, "what is your agent codeword?"; $1 | 7 answer `OSPREY`; 9 `result` with the session's cumulated cost |
 | `budget.jsonl` | read two files, Glob, write a summary; `system-a.md`; **$0.001** | 18 `result`: `subtype: "error_max_budget_usd"`, `is_error: true`, `terminal_reason: "budget_exhausted"`, `errors: ["Reached maximum budget ($0.001)"]`, `num_turns: 4`; exit code 1 |
 | `claude-md-project-source.jsonl` | control run for question 3: same flags but `--setting-sources user,project`; `system-a.md`; $1 | 7 quotes the `CLAUDE.md` line |
+| `auth.jsonl` | added for ticket 15, see below; "Say OK", no system file; $0.01 | 4–5 `system`/`api_retry` (`error_status: 401`, `error: "authentication_failed"`); 6 `assistant` with `"error": "authentication_failed"` (the documented `error` of an assistant message) and the text "Failed to authenticate. API Error: 401 OAuth access token is invalid."; 7 `result` with `is_error: true`, `subtype: "success"`, `total_cost_usd: 0`; exit code 1 |
 | `rate-limit.jsonl` | **missing** | see below |
+
+**`auth.jsonl`** stands for an expired `claude` session, which cannot be produced on demand. Recorded
+on 2026-12-04 with Claude Code **2.1.336**, in an empty git repository under the scratch folder
+(`<spike>\repo`), with `CLAUDE_CODE_OAUTH_TOKEN` set to an invalid token and the other flags of §4
+that need no file (`--model haiku --tools Read --setting-sources user --strict-mcp-config
+--permission-prompts none --output-format stream-json --verbose --max-budget-usd 0.01`). The API
+answers 401 as it does for an expired token; `jidota` reads the `error` of the `assistant` line, not
+the message text. Masked like the others (`<spike>`, `<home>`, `<user>`); the invalid token does not
+appear in the output.
 
 **`rate-limit.jsonl` is missing.** Every run printed one `rate_limit_event` (`finished.jsonl`
 line 8, `resume.jsonl` 8, `tool-error.jsonl` 10, `permission-denied.jsonl` 5, `budget.jsonl` 10,
