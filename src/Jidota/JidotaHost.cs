@@ -38,5 +38,9 @@ internal static class JidotaHost
 
         // Hosts/AzureDevOps (ticket 10).
         services.AddSingleton<IAzureDevOpsHost, AzureDevOpsHost>();
+
+        // Data/ (ticket 11): JidotaDatabase needs config.json and secrets.json (JidotaDatabase.From),
+        // registered by the command that loads the configuration (`serve`, ticket 32), which also holds
+        // the InstanceLock of JidotaDatabase.StartInstanceAsync for as long as it runs (ticket 30).
     }
 }

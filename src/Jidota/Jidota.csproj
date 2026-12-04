@@ -34,6 +34,13 @@
     <PackageReference Include="YamlDotNet" Version="16.3.0" />
     <!-- Retry with backoff around gh, az and git network calls (§2.2 Resilience, §7.1). -->
     <PackageReference Include="Polly.Core" Version="8.9.1" />
+    <!-- Data access: EF Core on PostgreSQL (§2.2). 10.0.x: the EF Core line of the net10.0 target. -->
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
+    <!-- Design time only (dotnet ef migrations add); not shipped with the tool. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.15">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
   </ItemGroup>
 
   <!--

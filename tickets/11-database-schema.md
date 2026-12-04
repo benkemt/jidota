@@ -1,5 +1,6 @@
 # 11 — Database schema, migrations and the instance lock
 
+**Status:** done
 **Depends on:** 04
 **Reference:** ARCHITECTURE.md §2.2 (Data access), §5 (Data, Schema, Integrity), §7.4 (One instance
 per machine), §12 (Invariants 3, 4)
@@ -51,8 +52,8 @@ End statuses of a run: `running`, `finished`, `timeout`, `budget`, `crashed`, `c
 
 ## Acceptance criteria
 
-- [ ] Every table and field of the list exists after `jidota init` applies the migrations
-- [ ] Stage, job event and Status to write commit in one transaction
-- [ ] The instance refuses to start behind its migrations
-- [ ] A second instance cannot take the advisory lock
-- [ ] No API deletes a job or updates a job event
+- [x] Every table and field of the list exists after `jidota init` applies the migrations
+- [x] Stage, job event and Status to write commit in one transaction
+- [x] The instance refuses to start behind its migrations
+- [x] A second instance cannot take the advisory lock
+- [x] No API deletes a job or updates a job event
