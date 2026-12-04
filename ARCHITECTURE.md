@@ -494,7 +494,7 @@ bottleneck is the subscription quota, not the machine.
 | ADO PR description | 4000 characters (`ADO_DESCRIPTION_MAX` in `factory.py`) | Truncated with a pointer to the job folder |
 | Raw output retention | none | Kept forever |
 | API and dashboard port | **Not decided** — set in `config.json` by `jidota init`; default to choose | — |
-| PostgreSQL image and version | **Not decided** — chosen when `Hosts/Docker` is written | — |
+| PostgreSQL image and version | `postgres:19.0`, the current major when `Hosts/Docker` was written (2026-12-04), pinned by tag; volume mounted on `/var/lib/postgresql` (the layout of the image from 18 on) | A new major needs a `pg_upgrade` of the volume: the tag changes only on purpose |
 | Log file retention | **Not decided** — Serilog keeps every daily file until a limit is set | — |
 
 ---
