@@ -194,7 +194,16 @@ internal sealed class FakeProject : IGitHubHost
 
     public Task<PullRequestStatus> PullRequestStatusAsync(string repository, int number, CancellationToken cancellationToken = default) =>
         Task.FromResult(PullRequestStates.GetValueOrDefault((repository, number), new PullRequestStatus(PullRequestState.Open, null)));
-    public Task ClosePullRequestAsync(string repository, int number, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+    /// <summary>The PRs closed, by repository and number (ticket 29, cancel).</summary>
+    public List<(string Repo, int Number)> ClosedPullRequests { get; } = [];
+
+    public Task ClosePullRequestAsync(string repository, int number, CancellationToken cancellationToken = default)
+    {
+        lock (ClosedPullRequests)
+            ClosedPullRequests.Add((repository, number));
+        return Task.CompletedTask;
+    }
 }
 
 // Ticket 21: the Status written to the Project after the database commit, and redone at the next poll.

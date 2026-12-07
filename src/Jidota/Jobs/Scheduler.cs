@@ -226,7 +226,8 @@ internal sealed class Scheduler(
     JidotaDatabase database,
     StatusWriter status,
     JidotaConfig config,
-    ILogger<Scheduler> logger)
+    ILogger<Scheduler> logger,
+    IJobRunner? runner = null)
 {
     private readonly SemaphoreSlim _lock = new(1, 1);
 
@@ -258,7 +259,9 @@ internal sealed class Scheduler(
     /// cases behave as in §11: Needs human with the reason, ignored, or left Ready for a later poll.
     /// </summary>
     /// <param name="items">Every item of the Project, read by the caller: the spec and the Status of the dependencies.</param>
-    public async Task<SchedulerDecision> StartAsync(ProjectItem item, IReadOnlyList<ProjectItem> items, CancellationToken cancellationToken = default)
+    /// <param name="startedBy">The user of a <c>jidota run</c> (ticket 29), recorded with the job's creation; <c>null</c>: the poll.</param>
+    public async Task<SchedulerDecision> StartAsync(ProjectItem item, IReadOnlyList<ProjectItem> items, CancellationToken cancellationToken = default,
+        string? startedBy = null)
     {
         // The issue state is not in the Project item list: read for a Ready issue only, outside the lock.
         var issueOpen = true;
@@ -295,7 +298,12 @@ internal sealed class Scheduler(
         try
         {
             // Each outcome is logged where it is decided: by the creation (ticket 22) or by ActAsync.
-            return await CreateAsync(chosen, item, issueOpen, items, cancellationToken).ConfigureAwait(false);
+            var decided = await CreateAsync(chosen, item, issueOpen, items, startedBy, cancellationToken).ConfigureAwait(false);
+            // A job created at build starts its builder at once, in the background (ticket 29); one sent to needs-human
+            // by its checkout has nothing to run.
+            if (decided is SchedulerDecision.Started { Job: var job } && SchedulerRules.Running.Contains(job.Stage))
+                runner?.Start(job.Id);
+            return decided;
         }
         finally
         {
@@ -306,7 +314,8 @@ internal sealed class Scheduler(
     }
 
     private async Task<SchedulerDecision> CreateAsync(
-        SchedulerDecision.Eligible eligible, ProjectItem item, bool issueOpen, IReadOnlyList<ProjectItem> items, CancellationToken cancellationToken)
+        SchedulerDecision.Eligible eligible, ProjectItem item, bool issueOpen, IReadOnlyList<ProjectItem> items, string? startedBy,
+        CancellationToken cancellationToken)
     {
         var clone = _clones.GetOrAdd(SchedulerRules.RepositoryKey(eligible.Request.Ticket.CodeRepo) ?? eligible.Request.Ticket.CodeRepo ?? "",
             _ => new SemaphoreSlim(1, 1));
@@ -334,7 +343,7 @@ internal sealed class Scheduler(
                     var openJobs = await OpenJobsAsync(db, except: eligible.Ticket, ct).ConfigureAwait(false);
                     var again = SchedulerRules.Evaluate(item, issueOpen, items, openJobs, config.ParallelJobs);
                     if (again is SchedulerDecision.Eligible)
-                        outcome = await creation.CreateAsync(db, prepared.Job, ct).ConfigureAwait(false);
+                        outcome = await creation.CreateAsync(db, prepared.Job, ct, startedBy).ConfigureAwait(false);
                     else
                         refused = again;
                 }, cancellationToken).ConfigureAwait(false);

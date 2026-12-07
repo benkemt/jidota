@@ -1,5 +1,6 @@
 # 29 — Human actions: run, approve, rework, cancel
 
+**Status:** done
 **Depends on:** 08, 09, 10, 19, 20, 24, 26
 **Reference:** ARCHITECTURE.md §4 (The job state machine: blocked, needs-human, cancelled; human
 rework), §5 (Job event), §6 (Errors), §11 (Caught at validation; Runtime: cancel during a run);
@@ -25,6 +26,10 @@ share one code path. Each action is recorded with the job: who, when, the note.
    same PR (ticket 24).
 3. Starting a ticket that is not Ready, or whose dependencies are not Done, is out of scope
    (feature): refuse it.
+4. A job runner drives each job's loop (build, review, rework, approve — ticket 23) in the
+   background, one per job, with its own cancellation: rework hands the job to it, cancel stops it
+   (which kills the run's process tree). Every job the scheduler starts (poller or run) is handed to
+   it too, so a created job starts its builder at once.
 
 ## Automated tests
 
@@ -44,7 +49,7 @@ share one code path. Each action is recorded with the job: who, when, the note.
 
 ## Acceptance criteria
 
-- [ ] Each action behaves as its row states, with the refusal codes of the table
-- [ ] Every action is recorded with who, when and the note
-- [ ] Cancel never removes a worktree with uncommitted changes
-- [ ] A human rework resets the rework count
+- [x] Each action behaves as its row states, with the refusal codes of the table
+- [x] Every action is recorded with who, when and the note
+- [x] Cancel never removes a worktree with uncommitted changes
+- [x] A human rework resets the rework count

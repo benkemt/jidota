@@ -74,6 +74,14 @@ internal static class JidotaHost
         // Jobs/ (ticket 24): the pr stage, the draft PR of a job, called by the agent stages and by `approve`.
         services.AddSingleton<Jobs.IPullRequestStage, Jobs.PullRequestDelivery>();
 
+        // Jobs/ (ticket 29): one background loop per job, started by the scheduler and by `rework`, stopped by `cancel`; a
+        // singleton, as it holds the loops of the instance. Then the four human actions, the one code path of the CLI and the
+        // dashboard (through the local API, ticket 31). Their GitHubProject, JidotaConfig, JidotaPaths and JidotaDatabase come
+        // from `serve`.
+        services.AddSingleton<Jobs.JobRunner>();
+        services.AddSingleton<Jobs.IJobRunner>(provider => provider.GetRequiredService<Jobs.JobRunner>());
+        services.AddSingleton<Jobs.HumanActions>();
+
         // Poller/ (ticket 27): a poll at start, then every poll interval, as a hosted service. One PollerService, so that
         // `jidota status` reads the last poll of the one that runs. Its GitHubProject, JidotaConfig and JidotaDatabase
         // come from `serve`.

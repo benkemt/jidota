@@ -145,7 +145,10 @@ internal sealed class JobCreation(
     /// No checkout happens here: on a large repository it would hold every other decision of the scheduler
     /// (§7.4, trap of §11). <see cref="AfterCommitAsync"/> fills the worktree.
     /// </remarks>
-    public async Task<JobCreationOutcome> CreateAsync(JidotaDbContext db, PreparedJob prepared, CancellationToken cancellationToken = default)
+    /// <param name="startedBy">The user of a <c>jidota run</c> (ticket 29): the job event that creates the job is then that
+    /// human action; <c>null</c> for a job the poller starts, created by jidota.</param>
+    public async Task<JobCreationOutcome> CreateAsync(JidotaDbContext db, PreparedJob prepared, CancellationToken cancellationToken = default,
+        string? startedBy = null)
     {
         var request = prepared.Request;
         var ticket = request.Ticket;
@@ -192,10 +195,10 @@ internal sealed class JobCreation(
         {
             JobId = jobId,
             Time = now,
-            Kind = JobEventKind.Transition,
+            Kind = startedBy is null ? JobEventKind.Transition : JobEventKind.HumanAction,
             FromStage = null,
             ToStage = JobStage.Created,
-            Who = JidotaDatabase.Jidota,
+            Who = startedBy ?? JidotaDatabase.Jidota,
         });
         // The work items the job implements, from the spec's (scope) sources, committed with the job (ticket 25).
         // Only their reference and title, as the spec gives them: no work item is read (§1 non-goal).
