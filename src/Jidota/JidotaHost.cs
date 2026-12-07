@@ -49,6 +49,11 @@ internal static class JidotaHost
         // Hosts/GitHub (ticket 09).
         services.AddSingleton<IGitHubHost, GitHubHost>();
 
+        // Jobs/ (ticket 21): the Status of tickets and specs, written after each transition and redone at each
+        // poll. Its GitHubProject (GitHubProject.Parse of config.json) and JidotaDatabase come from the command
+        // that loads the configuration (`serve`, ticket 32).
+        services.AddSingleton<Jobs.StatusWriter>();
+
         // Hosts/AzureDevOps (ticket 10).
         services.AddSingleton<IAzureDevOpsHost, AzureDevOpsHost>();
 

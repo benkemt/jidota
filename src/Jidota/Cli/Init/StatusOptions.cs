@@ -10,9 +10,10 @@ namespace Jidota.Cli.Init;
 /// </summary>
 internal static class StatusOptions
 {
-    public const string InProgress = "In Progress";
-    public const string InReview = "In Review";
-    public const string NeedsHuman = "Needs human";
+    // The names the Status writer uses (ticket 21): one definition, so init adds exactly what is written.
+    public const string InProgress = Jobs.ProjectStatus.InProgress;
+    public const string InReview = Jobs.ProjectStatus.InReview;
+    public const string NeedsHuman = Jobs.ProjectStatus.NeedsHuman;
 
     /// <summary>
     /// What a new option gets. GitHub requires a color and a description for every option, and neither the

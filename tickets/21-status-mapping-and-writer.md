@@ -1,5 +1,6 @@
 # 21 — Ticket and spec Status mapping and writer
 
+**Status:** done
 **Depends on:** 09, 11
 **Reference:** ARCHITECTURE.md §2 (The Project is the queue), §4 (The job state machine), §5
 (Integrity), §7.1 (Status write), §12 (Invariant 1); feature "Ready tickets picked up from the
@@ -46,8 +47,8 @@ the Project after the database commit.
 
 ## Acceptance criteria
 
-- [ ] Every stage maps to the Status of the table
-- [ ] A spec is In Progress at its first started ticket and Done only when all are Done
-- [ ] The Status is written after the database commit, and retried at the next poll on failure
-- [ ] Done is written only for a merged PR
-- [ ] A missing Status option fails with a message naming `jidota init`
+- [x] Every stage maps to the Status of the table
+- [x] A spec is In Progress at its first started ticket and Done only when all are Done
+- [x] The Status is written after the database commit, and retried at the next poll on failure
+- [x] Done is written only for a merged PR
+- [x] A missing Status option fails with a message naming `jidota init`
