@@ -1,5 +1,6 @@
 # 19 — Job files: `spec.md`, human reviews and first-line routing
 
+**Status:** done
 **Depends on:** 05, 06
 **Reference:** ARCHITECTURE.md §2 (Files are the interface with agents), §4 (The job state machine:
 created, human rework), §12 (Invariant 6)
@@ -57,7 +58,7 @@ files of `Factory/agents/` expect.
 
 ## Acceptance criteria
 
-- [ ] `spec.md` has every row and section above, with the data note before each copy
-- [ ] `review-human.md` has the exact shape above
-- [ ] Routing reads the first line only, and any other value is malformed
-- [ ] BLOCKED and ESCALATE reasons are one line each
+- [x] `spec.md` has every row and section above, with the data note before each copy
+- [x] `review-human.md` has the exact shape above
+- [x] Routing reads the first line only, and any other value is malformed
+- [x] BLOCKED and ESCALATE reasons are one line each

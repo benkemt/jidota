@@ -29,8 +29,7 @@ internal abstract partial record AgentStep
     public abstract string Task(string jobFolder, string worktree);
 
     /// <summary><c>round-&lt;n&gt;/</c> of the job folder, ending with a separator as the agent files write it.</summary>
-    protected static string RoundFolder(string jobFolder, int round) =>
-        Path.Combine(jobFolder, $"round-{round}") + Path.DirectorySeparatorChar;
+    protected static string RoundFolder(string jobFolder, int round) => JobFiles.RoundFolder(jobFolder, round);
 
     /// <summary>The builder in mode build: a new session.</summary>
     public sealed record Build : AgentStep
@@ -127,10 +126,7 @@ internal sealed class AgentLauncher(
     private readonly RepositorySettings _settings = new(paths);
 
     /// <summary><c>&lt;data&gt;/jidota/jobs/&lt;job-id&gt;</c>.</summary>
-    public string JobFolder(string jobId) =>
-        JobNaming.IsJobId(jobId)
-            ? Path.Combine(paths.JobsFolder, jobId)
-            : throw new ArgumentException($"'{jobId}' is not a job id.", nameof(jobId));
+    public string JobFolder(string jobId) => JobFiles.JobFolder(paths, jobId);
 
     /// <summary>
     /// Runs <paramref name="step"/> of <paramref name="job"/> to its end. Cancelling
