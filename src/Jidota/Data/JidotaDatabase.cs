@@ -87,10 +87,18 @@ internal sealed class JidotaDatabase(string connectionString, ISecretMasker mask
     public async Task<long> NextJobSequenceAsync(CancellationToken cancellationToken = default)
     {
         await using var db = CreateContext();
-        return await db.Database
+        return await NextJobSequenceAsync(db, cancellationToken);
+    }
+
+    /// <summary>
+    /// The next value of the job-id sequence, read on <paramref name="db"/>: on the connection of the caller's
+    /// transaction (job creation, ticket 22). A sequence is not transactional: a value taken by a transaction
+    /// that rolls back is not given again, which leaves a gap, never a duplicate.
+    /// </summary>
+    public static Task<long> NextJobSequenceAsync(JidotaDbContext db, CancellationToken cancellationToken = default) =>
+        db.Database
             .SqlQueryRaw<long>($"SELECT nextval('{JidotaDbContext.JobSequence}') AS \"Value\"")
             .SingleAsync(cancellationToken);
-    }
 
     /// <summary>
     /// The unit of work: <paramref name="work"/> runs in one transaction, committed when it returns;

@@ -54,6 +54,9 @@ internal static class JidotaHost
         // that loads the configuration (`serve`, ticket 32).
         services.AddSingleton<Jobs.StatusWriter>();
 
+        // Jobs/ (ticket 22): turns an eligible ticket into a job; its JidotaPaths and JidotaDatabase come from `serve`.
+        services.AddSingleton<Jobs.JobCreation>();
+
         // Hosts/AzureDevOps (ticket 10).
         services.AddSingleton<IAzureDevOpsHost, AzureDevOpsHost>();
 

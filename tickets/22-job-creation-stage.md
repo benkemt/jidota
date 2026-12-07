@@ -1,5 +1,6 @@
 # 22 — Job creation stage
 
+**Status:** done
 **Depends on:** 08, 11, 19, 21
 **Reference:** ARCHITECTURE.md §4 (The job state machine: created), §5 (Clone, Worktree, Job folder,
 job id), §7.2 (Rollback), §7.4 (Git), §11 (Caught before the side effect, Runtime)
@@ -49,8 +50,8 @@ reused (§7.2).
 
 ## Acceptance criteria
 
-- [ ] Each row of the table behaves as stated, with its reason text
-- [ ] The worktree starts at `origin/<start_branch>` after a fetch
-- [ ] Job, event and Status to write commit together
-- [ ] No checkout happens under the scheduler lock
-- [ ] No folder outside `<data>/jidota/` is written
+- [x] Each row of the table behaves as stated, with its reason text
+- [x] The worktree starts at `origin/<start_branch>` after a fetch
+- [x] Job, event and Status to write commit together
+- [x] No checkout happens under the scheduler lock
+- [x] No folder outside `<data>/jidota/` is written

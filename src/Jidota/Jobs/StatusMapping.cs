@@ -219,8 +219,46 @@ internal sealed class StatusWriter(IGitHubHost gitHub, GitHubProject project, Ji
         logger.LogInformation("Status of {item} set to {status} (was {previous})", item.Content.Url, status, item.Status ?? "none");
     }
 
-    // A write that fails is left pending for the next poll (§7.1): logged, never thrown at the job loop.
-    private async Task<bool> TryWriteAsync(string jobId, List<ProjectItem>? items, CancellationToken cancellationToken)
+    /// <summary>
+    /// Writes the Status of a ticket that has no job: Needs human for a ticket refused before its job was
+    /// created (job creation, ticket 22; scheduler, ticket 26). Nothing is pending, as there is no job to hold
+    /// it: a failed write is logged, and the ticket, still Ready, is taken up again at the next poll. Its spec
+    /// is left as it is: a ticket refused before its job has not started.
+    /// </summary>
+    /// <returns>Whether the Status is now on the ticket.</returns>
+    public async Task<bool> TryWriteTicketAsync(string ticketUrl, string status, CancellationToken cancellationToken = default)
+    {
+        // Invariant 1: Done comes only from a job whose PR is merged.
+        if (status == ProjectStatus.Done)
+            throw new ArgumentException("Done is written only for a job whose PR is merged.", nameof(status));
+        try
+        {
+            var field = await gitHub.StatusFieldAsync(project, cancellationToken).ConfigureAwait(false)
+                        ?? throw new ConfigurationException($"The Project {project} has no single-select Status field: add one, then run `jidota init`.");
+            var projectId = await gitHub.ProjectIdAsync(project, cancellationToken).ConfigureAwait(false);
+            List<ProjectItem> items = [.. await gitHub.ItemsAsync(project, cancellationToken).ConfigureAwait(false)];
+            var ticket = items.FindIndex(i => i.Content.Url == ticketUrl);
+            if (ticket < 0)
+                throw new CliFailureException(new CliFailure(CliFailureKind.NotFound, $"the ticket {ticketUrl} is not in the Project {project}"));
+            await WriteItemAsync(projectId, field, items, ticket, status, cancellationToken).ConfigureAwait(false);
+            return true;
+        }
+        catch (CliFailureException e)
+        {
+            logger.LogWarning("Status write of {ticket} failed, taken up again at the next poll: {message}", ticketUrl, e.Message);
+        }
+        catch (Exception e) when (e is StatusOptionMissingException or ConfigurationException)
+        {
+            logger.LogError("Status write of {ticket} refused: {message}", ticketUrl, e.Message);
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// <see cref="WriteAsync"/>, with a failure logged and left pending for the next poll (§7.1) rather than
+    /// thrown at the job loop.
+    /// </summary>
+    public async Task<bool> TryWriteAsync(string jobId, List<ProjectItem>? items = null, CancellationToken cancellationToken = default)
     {
         try
         {
