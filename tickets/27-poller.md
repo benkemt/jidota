@@ -1,5 +1,6 @@
 # 27 — Poller
 
+**Status:** done
 **Depends on:** 09, 10, 21, 25, 26
 **Reference:** ARCHITECTURE.md §4 (Poller/), §7.1 (poll skipped, Status write redone), §8.1, §8.3
 (Poll interval), §11 (Caught before the side effect, Runtime: PR closed, PR merged)
@@ -48,7 +49,7 @@ minutes.
 
 ## Acceptance criteria
 
-- [ ] A Ready eligible ticket starts within one poll interval when a slot is free
-- [ ] Each PR state row behaves as stated
-- [ ] A Status changed by hand on an open job is put back at the next poll
-- [ ] A failed poll changes nothing and the next poll recovers
+- [x] A Ready eligible ticket starts within one poll interval when a slot is free
+- [x] Each PR state row behaves as stated
+- [x] A Status changed by hand on an open job is put back at the next poll
+- [x] A failed poll changes nothing and the next poll recovers

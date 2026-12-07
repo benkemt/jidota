@@ -131,6 +131,55 @@ internal sealed class StatusWriter(IGitHubHost gitHub, GitHubProject project, Ji
     }
 
     /// <summary>
+    /// Puts back the Status of every ticket with an open job (not done nor cancelled) whose Status differs from the one
+    /// of its job (ticket 27, step 4; §11: a Status changed by hand, or a ticket set to Ready while its job is open):
+    /// while a job is open, only jidota writes the Status of its ticket (Invariant 1); only <c>cancel</c> stops a job.
+    /// A job with a pending Status is left to <see cref="WritePendingAsync"/>, which writes it next.
+    /// </summary>
+    /// <param name="items">The Project items the poll has just read, updated with the Statuses written.</param>
+    /// <returns>The number of tickets put back. A failed write is logged, and done again at the next poll.</returns>
+    public async Task<int> RestoreAsync(List<ProjectItem> items, CancellationToken cancellationToken = default)
+    {
+        List<Job> jobs;
+        await using (var db = database.CreateContext())
+            jobs = await db.Jobs.AsNoTracking()
+                .Where(j => j.Stage != JobStage.Done && j.Stage != JobStage.Cancelled && j.PendingStatus == null)
+                .OrderBy(j => j.Id)
+                .ToListAsync(cancellationToken).ConfigureAwait(false);
+
+        ProjectStatusField? field = null;
+        string? projectId = null;
+        var restored = 0;
+        foreach (var job in jobs)
+        {
+            var index = items.FindIndex(i => i.Content.Url == job.TicketUrl);
+            var expected = StatusMapping.TicketStatus(job.Stage);
+            if (index < 0 || items[index].Status == expected)
+                continue;
+
+            logger.LogWarning("Status of {ticket} is {status} while job {job} is open at {stage}: put back to {expected}",
+                job.TicketUrl, items[index].Status ?? "none", job.Id, job.Stage, expected);
+            try
+            {
+                field ??= await gitHub.StatusFieldAsync(project, cancellationToken).ConfigureAwait(false)
+                          ?? throw new ConfigurationException($"The Project {project} has no single-select Status field: add one, then run `jidota init`.");
+                projectId ??= await gitHub.ProjectIdAsync(project, cancellationToken).ConfigureAwait(false);
+                await WriteItemAsync(projectId, field, items, index, expected, cancellationToken).ConfigureAwait(false);
+                restored++;
+            }
+            catch (CliFailureException e)
+            {
+                logger.LogWarning("Status of {ticket} not put back, done again at the next poll: {message}", job.TicketUrl, e.Message);
+            }
+            catch (Exception e) when (e is StatusOptionMissingException or ConfigurationException)
+            {
+                logger.LogError("Status of {ticket} not put back: {message}", job.TicketUrl, e.Message);
+            }
+        }
+        return restored;
+    }
+
+    /// <summary>
     /// Writes the pending Status of one job to its ticket, then the Status of its spec, and clears the
     /// pending Status. Nothing to write when none is pending.
     /// </summary>

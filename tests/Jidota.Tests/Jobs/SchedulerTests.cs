@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using Jidota.Data;
 using Jidota.Hosts;
 using Jidota.Jobs;
@@ -362,8 +361,8 @@ public sealed class SchedulerIntegrationTests : IClassFixture<PostgresFixture>, 
         var runner = new ProcessRunner(NullLogger<ProcessRunner>.Instance);
         var retry = new CliRetry(runner, NullLogger<CliRetry>.Instance, new CliRetryOptions { BaseDelay = TimeSpan.FromMilliseconds(10) });
         _git = new GitHost(runner, retry, new GitFolders(_paths.DefaultClonesFolder, _paths.WorktreesFolder));
-        _codeRepo = Origin("repo");
-        _otherRepo = Origin("other");
+        _codeRepo = TestOrigin.Create(_root, "repo");
+        _otherRepo = TestOrigin.Create(_root, "other");
         _github.Items.Add(SchedulerBoard.Spec());
     }
 
@@ -372,32 +371,6 @@ public sealed class SchedulerIntegrationTests : IClassFixture<PostgresFixture>, 
         foreach (var file in Directory.EnumerateFiles(_root, "*", SearchOption.AllDirectories))
             File.SetAttributes(file, FileAttributes.Normal); // git writes its objects read-only
         Directory.Delete(_root, recursive: true);
-    }
-
-    // A bare origin at <tmp>/remote/github.com/owner/<name>.git, a code_repo the git host accepts, with one commit on main.
-    private string Origin(string name)
-    {
-        var origin = Path.Combine(_root, "remote", "github.com", "owner", name + ".git");
-        var seed = Path.Combine(_root, "seed-" + name);
-        Git(_root, "init", "--bare", "--initial-branch=main", origin);
-        Git(_root, "init", "--initial-branch=main", seed);
-        File.WriteAllText(Path.Combine(seed, "README.md"), "first\n");
-        Git(seed, "add", "README.md");
-        Git(seed, "-c", "user.email=test@example.com", "-c", "user.name=Test", "commit", "-q", "-m", "first");
-        Git(seed, "push", "-q", origin.Replace('\\', '/'), "main");
-        return origin.Replace('\\', '/');
-    }
-
-    private static void Git(string folder, params string[] arguments)
-    {
-        var start = new ProcessStartInfo("git") { WorkingDirectory = folder, RedirectStandardOutput = true, RedirectStandardError = true };
-        foreach (var argument in arguments)
-            start.ArgumentList.Add(argument);
-        using var process = Process.Start(start)!;
-        process.StandardOutput.ReadToEnd();
-        var stderr = process.StandardError.ReadToEnd();
-        process.WaitForExit();
-        Assert.True(process.ExitCode == 0, $"git {string.Join(' ', arguments)}: {stderr}");
     }
 
     private async Task<(JidotaDatabase Database, Scheduler Scheduler)> SetUpAsync(int parallelJobs = 3)

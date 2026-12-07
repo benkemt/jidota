@@ -139,11 +139,16 @@ internal sealed class FakeProject : IGitHubHost
     public Task<ProjectStatusField?> StatusFieldAsync(GitHubProject project, CancellationToken cancellationToken = default) =>
         Task.FromResult<ProjectStatusField?>(new ProjectStatusField(FieldId, new Dictionary<string, string>(Options)));
 
+    /// <summary>Run before the items are read; what it throws is the read's failure (ticket 27).</summary>
+    public Func<Task>? BeforeRead { get; set; }
+
     // Items is locked while read or written: the scheduler tests call the fake from several threads (ticket 26).
-    public Task<IReadOnlyList<ProjectItem>> ItemsAsync(GitHubProject project, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<ProjectItem>> ItemsAsync(GitHubProject project, CancellationToken cancellationToken = default)
     {
+        if (BeforeRead is not null)
+            await BeforeRead();
         lock (Items)
-            return Task.FromResult<IReadOnlyList<ProjectItem>>([.. Items]);
+            return [.. Items];
     }
 
     public async Task WriteStatusAsync(string projectId, string itemId, string fieldId, string optionId, CancellationToken cancellationToken = default)
@@ -184,7 +189,11 @@ internal sealed class FakeProject : IGitHubHost
     public Task<PullRequestRef?> FindOpenPullRequestAsync(string repository, string branch, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     public Task<PullRequestRef> CreateDraftPullRequestAsync(string repository, string startBranch, string branch, string subject, string body, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     public Task UpdatePullRequestAsync(string repository, int number, string subject, string body, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-    public Task<PullRequestStatus> PullRequestStatusAsync(string repository, int number, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+    /// <summary>What <see cref="PullRequestStatusAsync"/> answers, per repository and number; open when not set (ticket 27).</summary>
+    public Dictionary<(string Repo, int Number), PullRequestStatus> PullRequestStates { get; } = [];
+
+    public Task<PullRequestStatus> PullRequestStatusAsync(string repository, int number, CancellationToken cancellationToken = default) =>
+        Task.FromResult(PullRequestStates.GetValueOrDefault((repository, number), new PullRequestStatus(PullRequestState.Open, null)));
     public Task ClosePullRequestAsync(string repository, int number, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 }
 

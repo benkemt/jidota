@@ -68,6 +68,13 @@ internal static class JidotaHost
         // Jobs/ (ticket 24): the pr stage, the draft PR of a job, called by the agent stages and by `approve`.
         services.AddSingleton<Jobs.IPullRequestStage, Jobs.PullRequestDelivery>();
 
+        // Poller/ (ticket 27): a poll at start, then every poll interval, as a hosted service. One PollerService, so that
+        // `jidota status` reads the last poll of the one that runs. Its GitHubProject, JidotaConfig and JidotaDatabase
+        // come from `serve`.
+        services.AddSingleton<Poller.ProjectPoller>();
+        services.AddSingleton<Poller.PollerService>();
+        services.AddHostedService(provider => provider.GetRequiredService<Poller.PollerService>());
+
         // Hosts/AzureDevOps (ticket 10).
         services.AddSingleton<IAzureDevOpsHost, AzureDevOpsHost>();
 

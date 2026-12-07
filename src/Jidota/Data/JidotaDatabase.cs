@@ -134,6 +134,10 @@ internal sealed class JidotaDatabase(string connectionString, ISecretMasker mask
                 .FromSql($"SELECT * FROM jobs WHERE id = {transition.JobId} FOR UPDATE")
                 .SingleOrDefaultAsync(ct)
                 ?? throw new InvalidOperationException($"No job {transition.JobId}.");
+            // Read under the row lock: a transition decided from a stage read earlier (the poller's PR state, ticket 27)
+            // is not applied to a job a human action has moved meanwhile.
+            if (transition.ExpectedStage is { } expected && job.Stage != expected)
+                throw new StageChangedException(job.Id, expected, job.Stage);
 
             var now = DateTimeOffset.UtcNow;
             written = new JobEvent
@@ -206,6 +210,19 @@ internal sealed record JobTransition
     public string? StatusToWrite { get; init; }
 
     public string? Note { get; init; }
+
+    /// <summary>
+    /// The stage the job must still be at; absent applies the transition from any stage. A job at another stage is left
+    /// as it is, and <see cref="StageChangedException"/> thrown.
+    /// </summary>
+    public JobStage? ExpectedStage { get; init; }
+}
+
+/// <summary>A transition refused: its job is no longer at the stage it was decided from.</summary>
+internal sealed class StageChangedException(string jobId, JobStage expected, JobStage actual)
+    : Exception($"Job {jobId} is at {actual}, no longer at {expected}: the transition is not applied.")
+{
+    public JobStage Actual { get; } = actual;
 }
 
 /// <summary>
