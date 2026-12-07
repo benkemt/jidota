@@ -58,8 +58,11 @@ internal static class JidotaHost
         services.AddSingleton<Jobs.JobCreation>();
 
         // Jobs/ (ticket 23): the build, review, rework and approve stages. Its IPauseController is registered by
-        // ticket 28 and its IPullRequestStage by ticket 24; its JidotaConfig and JidotaPaths come from `serve`.
+        // ticket 28; its JidotaConfig and JidotaPaths come from `serve`.
         services.AddSingleton<Jobs.AgentStages>();
+
+        // Jobs/ (ticket 24): the pr stage, the draft PR of a job, called by the agent stages and by `approve`.
+        services.AddSingleton<Jobs.IPullRequestStage, Jobs.PullRequestDelivery>();
 
         // Hosts/AzureDevOps (ticket 10).
         services.AddSingleton<IAzureDevOpsHost, AzureDevOpsHost>();

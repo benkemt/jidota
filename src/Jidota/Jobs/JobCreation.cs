@@ -252,7 +252,7 @@ internal sealed class JobCreation(
         var ticket = request.Ticket;
         // The key is the ticket's issue reference (#<n>, ticket 38); a ticket published without one is
         // still the issue of its URL.
-        var key = ticket.Key ?? "#" + request.TicketUrl.TrimEnd('/').Split('/')[^1];
+        var key = JobNaming.TicketKey(ticket.Key, request.TicketUrl);
         JobFiles.WriteSpec(new JobSpec(
             job,
             JobFiles.JobFolder(paths, job.Id),

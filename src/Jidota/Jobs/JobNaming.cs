@@ -24,6 +24,15 @@ internal static partial class JobNaming
     public static string CommitSubject(string ticketId, string title, string key) => $"{ticketId} - {title} ({key})";
 
     /// <summary>
+    /// The key of a ticket in its commit subject: its <c>key</c> (<c>#&lt;n&gt;</c>, ticket 38), or, for a ticket
+    /// published without one, the issue reference of its URL.
+    /// </summary>
+    public static string TicketKey(string? key, string ticketUrl) => key ?? "#" + ticketUrl.TrimEnd('/').Split('/')[^1];
+
+    /// <summary>The commit subject of a job, as <c>spec.md</c> gives it to the builder: also the title of its PR.</summary>
+    public static string CommitSubject(Data.Job job) => CommitSubject(job.TicketId, job.Title, TicketKey(job.Key, job.TicketUrl));
+
+    /// <summary>
     /// Words <c>[a-z0-9]+</c> of the lower-cased title without stop words, the first four joined by
     /// <c>-</c>, at most 40 characters, <c>ticket</c> when empty.
     /// </summary>
