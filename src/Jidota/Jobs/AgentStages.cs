@@ -7,12 +7,16 @@ using Microsoft.Extensions.Logging;
 namespace Jidota.Jobs;
 
 /// <summary>
-/// Told of every run that ended <c>quota</c> or <c>auth</c> (ARCHITECTURE.md §7.1): the global pause. The job of
-/// that run stays at its stage. Implemented by ticket 28, which also starts the run again after the pause.
+/// The global pause (ARCHITECTURE.md §7.1; <see cref="PauseController"/>, ticket 28). Told of every run that ended
+/// <c>quota</c> or <c>auth</c>; the job of that run stays at its stage, and its run is started again once
+/// <see cref="WaitUntilRunsAllowedAsync"/> lets it.
 /// </summary>
 internal interface IPauseController
 {
     Task ReportAsync(string jobId, AgentRunOutcome run, CancellationToken cancellationToken = default);
+
+    /// <summary>Returns once a run may start: no pause on quota or auth, no quota warning above the threshold.</summary>
+    Task WaitUntilRunsAllowedAsync(CancellationToken cancellationToken = default);
 }
 
 /// <summary>
@@ -33,9 +37,6 @@ internal enum StagesStop
 
     NeedsHuman,
     Blocked,
-
-    /// <summary>A run ended <c>quota</c> or <c>auth</c>: the job stays at its stage, the pause controller was told.</summary>
-    Paused,
 
     /// <summary>A run was cancelled (<c>jidota cancel</c>, ticket 29): the job stays at its stage.</summary>
     Cancelled,
@@ -76,7 +77,7 @@ internal sealed class AgentStages(
 
     /// <summary>
     /// Drives the job from its stage (build, review, rework or approve) until it reaches <c>pr</c>, a human, or a
-    /// run stops it (pause, cancel).
+    /// cancel stops it. A pause on quota or auth does not stop it: the job waits at its stage (ticket 28).
     /// </summary>
     public async Task<StagesResult> RunAsync(string jobId, CancellationToken cancellationToken = default)
     {
@@ -200,13 +201,11 @@ internal sealed class AgentStages(
             var runs = await Task.WhenAll(toRun.Select(name =>
                 RunStepAsync(job, _ => new AgentStep.Review(name, round), cancellationToken))).ConfigureAwait(false);
 
-            // A reviewer for a human first, then a pause; a cancel stops the job where it is.
+            // A cancel stops the job where it is; then a reviewer for a human.
             if (runs.FirstOrDefault(r => r.Stop == StagesStop.Cancelled) is not null)
                 return StagesStop.Cancelled;
             if (runs.FirstOrDefault(r => r.Stop == StagesStop.NeedsHuman) is { } human)
                 return await StopAsync(job.Id, StagesStop.NeedsHuman, human.Reason, cancellationToken).ConfigureAwait(false);
-            if (runs.Any(r => r.Stop == StagesStop.Paused))
-                return StagesStop.Paused;
         }
     }
 
@@ -266,8 +265,10 @@ internal sealed class AgentStages(
     /// Runs one step until a run of it finishes, by the rules of §7.1: <c>timeout</c>, <c>budget</c> and
     /// <c>crashed</c> restart it once, the second failure sends the job to needs-human; <c>permission_denied</c>
     /// sends it there at once with the denied tool and its input; <c>quota</c> and <c>auth</c> are reported to the
-    /// pause controller and the job stays at its stage. Each restart is a new <c>agent_runs</c> row, with the next
-    /// attempt. <paramref name="stepOf"/> builds the step from the builder session to resume.
+    /// pause controller, the job stays at its stage, and the run is started again once the pause ends, not counted as
+    /// a failure (ticket 28). No run starts while the pause controller holds runs. Each restart is a new
+    /// <c>agent_runs</c> row, with the next attempt. <paramref name="stepOf"/> builds the step from the builder
+    /// session to resume.
     /// </summary>
     private async Task<StepRun> RunStepAsync(Job job, Func<Guid?, AgentStep> stepOf, CancellationToken cancellationToken)
     {
@@ -279,6 +280,17 @@ internal sealed class AgentStages(
         var notResumed = new HashSet<long>();
         while (true)
         {
+            // No run starts during a pause on quota or auth, or above the quota warning threshold (§7.1, ticket 28);
+            // runs in progress are not stopped. A cancel while waiting stops the job where it is, as during a run.
+            try
+            {
+                await pause.WaitUntilRunsAllowedAsync(cancellationToken).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                return new StepRun(step, StagesStop.Cancelled, null);
+            }
+
             var history = await HistoryAsync(job.Id, step, cancellationToken).ConfigureAwait(false);
             // Every run of the step counts: restarts, send-backs and runs cut by a pause.
             var outcome = await launcher.RunAsync(job, step, attempt: history.Count + 1, cancellationToken).ConfigureAwait(false);
@@ -306,9 +318,15 @@ internal sealed class AgentStages(
                     return new StepRun(step, StagesStop.Cancelled, null);
 
                 case RunEndStatus.Quota or RunEndStatus.Auth:
-                    logger.LogWarning("Job {job}: {agent} run ended {status}, the job stays at its stage", job.Id, step.Agent, status);
+                    // Never needs-human (§7.1): the job stays at its stage and the step starts again after the pause, at
+                    // the top of this loop. Not a failure: it does not use the step's one restart.
+                    logger.LogWarning("Job {job}: {agent} run ended {status}, the job stays at its stage until the pause ends",
+                        job.Id, step.Agent, status);
                     await pause.ReportAsync(job.Id, outcome, cancellationToken).ConfigureAwait(false);
-                    return new StepRun(step, StagesStop.Paused, null);
+                    if (step is AgentStep.Rework)
+                        // As for a restart: the rework resumes the builder session as it now is.
+                        step = stepOf((await ReadAsync(job.Id, cancellationToken).ConfigureAwait(false)).BuilderSessionId);
+                    continue;
 
                 case RunEndStatus.PermissionDenied:
                     return new StepRun(step, StagesStop.NeedsHuman, PermissionDenied(step.Agent, outcome.Recorded.PermissionDenials));

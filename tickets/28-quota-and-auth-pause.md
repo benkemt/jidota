@@ -1,5 +1,6 @@
 # 28 — Global pause on quota and auth
 
+**Status:** done
 **Depends on:** 15, 23
 **Reference:** ARCHITECTURE.md §7.1 (Agent run: quota, `claude` session expired), §8.2, §8.3 (Quota
 retry, Quota warning threshold); feature "JidoTa operated from one command"
@@ -20,6 +21,8 @@ expired, and start again when it is safe, without sending jobs to a human.
    `claude` sign-in. No automatic retry.
 3. **Warning** (`allowed_warning`, with `utilization`): shown on the dashboard; when `config.json`
    has a threshold and `utilization` is above it, no new run starts until the next event below it.
+   Since these events come only from runs in progress, the hold also ends at the `resetsAt` of the
+   warning (its window resets), at `jidota resume`, and when a quota pause ends.
 4. State visible to `jidota status` and `GET /api/status`: `paused: quota` (with the resume time),
    `paused: auth`, or running.
 5. Log `Information` at pause and resume.
@@ -45,7 +48,7 @@ expired, and start again when it is safe, without sending jobs to a human.
 
 ## Acceptance criteria
 
-- [ ] A quota rejection pauses every new run and resumes at `resetsAt` (else every 30 min)
-- [ ] An auth failure pauses until `jidota resume`
-- [ ] No job goes to needs-human because of quota or auth
-- [ ] The pause state and resume time are visible in the status
+- [x] A quota rejection pauses every new run and resumes at `resetsAt` (else every 30 min)
+- [x] An auth failure pauses until `jidota resume`
+- [x] No job goes to needs-human because of quota or auth
+- [x] The pause state and resume time are visible in the status

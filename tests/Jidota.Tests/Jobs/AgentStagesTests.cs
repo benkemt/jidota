@@ -8,6 +8,7 @@ using Jidota.Recording;
 using Jidota.Spec;
 using Jidota.Tests.Agents;
 using Jidota.Tests.Data;
+using Jidota.Tests.Poller;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -89,15 +90,21 @@ public sealed class AgentStagesTests : IClassFixture<PostgresFixture>, IDisposab
     private sealed record Bed(AgentStages Stages, JidotaDatabase Database, Job Job, Watcher Watcher, FakePause Pause, FakeDelivery Delivery,
         StatusWriter Status, GitHost Git);
 
-    private sealed class FakePause : IPauseController
+    // Records the reports; with no controller, never holds a run (a paused run starts again at once), else hands both
+    // calls to the real one (ticket 28).
+    private sealed class FakePause(PauseController? inner) : IPauseController
     {
         public List<(string JobId, AgentRunOutcome Run)> Reports { get; } = [];
 
         public Task ReportAsync(string jobId, AgentRunOutcome run, CancellationToken cancellationToken = default)
         {
-            Reports.Add((jobId, run));
-            return Task.CompletedTask;
+            lock (Reports)
+                Reports.Add((jobId, run));
+            return inner?.ReportAsync(jobId, run, cancellationToken) ?? Task.CompletedTask;
         }
+
+        public Task WaitUntilRunsAllowedAsync(CancellationToken cancellationToken = default) =>
+            inner?.WaitUntilRunsAllowedAsync(cancellationToken) ?? Task.CompletedTask;
     }
 
     // Ticket 24 delivers; here the call is recorded with the stage the job is committed at.
@@ -153,8 +160,10 @@ public sealed class AgentStagesTests : IClassFixture<PostgresFixture>, IDisposab
 
     /// <param name="specBody">The body of the job's spec; its <c>(scope)</c> sources are the job's work items.</param>
     /// <param name="delivery">The pr stage; <c>null</c>: <see cref="FakeDelivery"/>, which records the call only.</param>
+    /// <param name="pause">The real pause controller (ticket 28), also given every rate-limit event by the launcher;
+    /// <c>null</c>: a pause that never holds a run.</param>
     private async Task<Bed> NewBedAsync(object[] scenarios, TimeSpan? runDuration = null, string specBody = "The spec body.\n",
-        Func<GitHost, JidotaDatabase, StatusWriter, IPullRequestStage>? delivery = null)
+        Func<GitHost, JidotaDatabase, StatusWriter, IPullRequestStage>? delivery = null, PauseController? pause = null)
     {
         var database = new JidotaDatabase(await _postgres.NewDatabaseAsync(), SecretSet.Empty);
         await database.MigrateAsync();
@@ -193,13 +202,13 @@ public sealed class AgentStagesTests : IClassFixture<PostgresFixture>, IDisposab
                 ["HTTP_PROXY"] = "http://127.0.0.1:9",
                 ["HTTPS_PROXY"] = "http://127.0.0.1:9",
             },
-        }, NullLogger<AgentLauncher>.Instance);
+        }, NullLogger<AgentLauncher>.Instance, rateLimits: pause);
 
-        var pause = new FakePause();
+        var fakePause = new FakePause(pause);
         var fakeDelivery = new FakeDelivery(() => database);
-        var stages = new AgentStages(launcher, database, status, config, _paths, pause, delivery?.Invoke(git, database, status) ?? fakeDelivery,
+        var stages = new AgentStages(launcher, database, status, config, _paths, fakePause, delivery?.Invoke(git, database, status) ?? fakeDelivery,
             NullLogger<AgentStages>.Instance);
-        return new Bed(stages, database, created.Job, watcher, pause, fakeDelivery, status, git);
+        return new Bed(stages, database, created.Job, watcher, fakePause, fakeDelivery, status, git);
     }
 
     private sealed class NoSecrets : IRefreshingSecretMasker
@@ -438,23 +447,37 @@ public sealed class AgentStagesTests : IClassFixture<PostgresFixture>, IDisposab
         Assert.Equal([1, 2], resent.Select(r => r.Attempt));
     }
 
-    [Fact]
-    public async Task A_quota_run_is_reported_to_the_pause_and_the_job_stays_at_its_stage()
+    /// <summary>A run that writes no file: the lines of a finished run, with a rate-limit event before its result.</summary>
+    private object RateLimited(string info) => new { stdout = RateLimitedLines(info), exitCode = 0 };
+
+    /// <summary>The lines of <c>finished.jsonl</c> with <c>rate_limit_info</c> <paramref name="info"/> before its result.</summary>
+    private string RateLimitedLines(string info)
     {
-        var rejected = Path.Combine(_root, "rejected.jsonl");
-        // The lines of a finished run, with a rejected rate-limit event before its result.
+        var path = Path.Combine(_root, $"rate-limited-{Guid.NewGuid():N}.jsonl");
         var lines = File.ReadAllLines(Path.Combine(AppContext.BaseDirectory, "Fixtures", "stream-json", "finished.jsonl")).ToList();
-        lines.Insert(lines.Count - 1, """{"type":"rate_limit_event","rate_limit_info":{"status":"rejected","resetsAt":1900000000}}""");
-        File.WriteAllLines(rejected, lines);
-        var bed = await NewBedAsync([new { stdout = rejected, exitCode = 0 }]);
+        lines.Insert(lines.Count - 1, """{"type":"rate_limit_event","rate_limit_info":{""" + info + "}}");
+        File.WriteAllLines(path, lines);
+        return path;
+    }
+
+    private static string Rejected(DateTimeOffset? resetsAt) =>
+        "\"status\":\"rejected\"" + (resetsAt is { } at ? $",\"resetsAt\":{at.ToUnixTimeSeconds()}" : "");
+
+    [Fact]
+    public async Task A_quota_run_is_reported_to_the_pause_and_started_again_without_counting_as_a_failure()
+    {
+        // Quota, then a crash: the crash still has its one restart, so the quota run used none.
+        var bed = await NewBedAsync([RateLimited(Rejected(DateTimeOffset.FromUnixTimeSeconds(1900000000))), new { exitCode = 1 }, Builder(),
+            Review("security", "PASS"), Review("code", "PASS"), Approver("APPROVE")]);
 
         var result = await bed.Stages.RunAsync(bed.Job.Id);
 
-        Assert.Equal(StagesStop.Paused, result.Stop);
-        Assert.Equal(JobStage.Build, result.Job.Stage);
+        Assert.Equal((StagesStop.Pr, JobStage.Pr), (result.Stop, result.Job.Stage));
         var report = Assert.Single(bed.Pause.Reports);
         Assert.Equal((bed.Job.Id, RunEndStatus.Quota), (report.JobId, report.Run.EndStatus));
-        Assert.Equal([JobStage.Created, JobStage.Build], Stages(await TransitionsAsync(bed)));
+        Assert.Equal([(RunEndStatus.Quota, 1), (RunEndStatus.Crashed, 2), (RunEndStatus.Finished, 3)],
+            (await RunsAsync(bed)).Where(r => r.Agent == "builder").Select(r => (r.EndStatus, r.Attempt)));
+        Assert.DoesNotContain(JobStage.NeedsHuman, Stages(await TransitionsAsync(bed)));
     }
 
     [Fact]
@@ -493,14 +516,163 @@ public sealed class AgentStagesTests : IClassFixture<PostgresFixture>, IDisposab
     }
 
     [Fact]
-    public async Task An_auth_run_is_reported_to_the_pause_and_the_job_stays_at_its_stage()
+    public async Task An_auth_run_is_reported_to_the_pause_and_started_again_after_it()
     {
-        var bed = await NewBedAsync([new { stdout = "Fixtures/stream-json/auth.jsonl", exitCode = 1 }]);
+        var bed = await NewBedAsync([new { stdout = "Fixtures/stream-json/auth.jsonl", exitCode = 1 }, Builder(),
+            Review("security", "PASS"), Review("code", "PASS"), Approver("APPROVE")]);
 
         var result = await bed.Stages.RunAsync(bed.Job.Id);
 
-        Assert.Equal((StagesStop.Paused, JobStage.Build), (result.Stop, result.Job.Stage));
+        Assert.Equal(JobStage.Pr, result.Job.Stage);
         Assert.Equal(RunEndStatus.Auth, Assert.Single(bed.Pause.Reports).Run.EndStatus);
+        Assert.Equal([(RunEndStatus.Auth, 1), (RunEndStatus.Finished, 2)],
+            (await RunsAsync(bed)).Where(r => r.Agent == "builder").Select(r => (r.EndStatus, r.Attempt)));
+    }
+
+    // --- ticket 28: the global pause, with the real controller and a clock moved by hand --------------
+
+    private static PauseController NewPause(ManualClock clock, double? threshold = null) => new(new JidotaConfig
+    {
+        Project = "owner/2", IssuesRepository = "owner/specs",
+        Postgres = new PostgresConnection { Host = "127.0.0.1", Port = 5433, Database = "jidota", User = "jidota" },
+        QuotaWarningThreshold = threshold,
+    }, NullLogger<PauseController>.Instance, clock);
+
+    /// <summary>Waits, in real time, for what a run in the background brings about.</summary>
+    private static async Task UntilAsync(Func<Task<bool>> condition, string what)
+    {
+        var watch = Stopwatch.StartNew();
+        while (!await condition())
+        {
+            if (watch.Elapsed > TimeSpan.FromSeconds(60))
+                throw new TimeoutException($"Still not {what} after 60 s.");
+            await Task.Delay(50);
+        }
+    }
+
+    private static async Task<JobStage> StageAsync(Bed bed)
+    {
+        await using var db = bed.Database.CreateContext();
+        return (await db.Jobs.AsNoTracking().SingleAsync()).Stage;
+    }
+
+    [Fact]
+    public async Task Pause_on_quota_keeps_the_job_at_its_stage_and_starts_the_cut_run_again_at_resetsAt()
+    {
+        var clock = new ManualClock();
+        using var pause = NewPause(clock);
+        var bed = await NewBedAsync([RateLimited(Rejected(clock.GetUtcNow() + TimeSpan.FromMinutes(10))), Builder(),
+            Review("security", "PASS"), Review("code", "PASS"), Approver("APPROVE")], pause: pause);
+
+        var running = bed.Stages.RunAsync(bed.Job.Id);
+        await UntilAsync(() => Task.FromResult(pause.State.Paused == PauseReason.Quota), "paused");
+        Assert.Equal(clock.GetUtcNow() + TimeSpan.FromMinutes(10), pause.State.ResumesAt);
+
+        clock.Advance(TimeSpan.FromMinutes(9));
+        await Task.Delay(500);
+        Assert.Equal(PauseReason.Quota, pause.State.Paused);
+        Assert.Single(bed.Watcher.Runs);
+        Assert.Equal(JobStage.Build, await StageAsync(bed));
+        Assert.False(running.IsCompleted);
+
+        clock.Advance(TimeSpan.FromMinutes(1));
+        var result = await running.WaitAsync(TimeSpan.FromSeconds(60));
+
+        Assert.Equal("running", pause.State.Text);
+        Assert.Equal(JobStage.Pr, result.Job.Stage);
+        Assert.Equal([(RunEndStatus.Quota, 1), (RunEndStatus.Finished, 2)],
+            (await RunsAsync(bed)).Where(r => r.Agent == "builder").Select(r => (r.EndStatus, r.Attempt)));
+        Assert.DoesNotContain(JobStage.NeedsHuman, Stages(await TransitionsAsync(bed)));
+    }
+
+    [Fact]
+    public async Task Pause_on_auth_lasts_until_resume_and_the_clock_alone_never_ends_it()
+    {
+        var clock = new ManualClock();
+        using var pause = NewPause(clock);
+        var bed = await NewBedAsync([new { stdout = "Fixtures/stream-json/auth.jsonl", exitCode = 1 }, Builder(),
+            Review("security", "PASS"), Review("code", "PASS"), Approver("APPROVE")], pause: pause);
+
+        var running = bed.Stages.RunAsync(bed.Job.Id);
+        await UntilAsync(() => Task.FromResult(pause.State.Paused == PauseReason.Auth), "paused");
+
+        clock.Advance(TimeSpan.FromDays(7));
+        await Task.Delay(500);
+        Assert.Equal(PauseReason.Auth, pause.State.Paused);
+        Assert.Single(bed.Watcher.Runs);
+        Assert.Equal(JobStage.Build, await StageAsync(bed));
+
+        Assert.True(pause.Resume());
+        var result = await running.WaitAsync(TimeSpan.FromSeconds(60));
+
+        Assert.Equal(JobStage.Pr, result.Job.Stage);
+        Assert.DoesNotContain(JobStage.NeedsHuman, Stages(await TransitionsAsync(bed)));
+    }
+
+    [Fact]
+    public async Task Pause_on_quota_does_not_stop_a_run_in_progress()
+    {
+        var clock = new ManualClock();
+        using var pause = NewPause(clock);
+        // One reviewer is rejected at once, the other is slow and finishes during the pause. Which reviewer takes which
+        // scenario is not known, so the run after the pause writes both files (the one already written is unchanged).
+        var both = new
+        {
+            stdout = Finished,
+            writeFiles = new[]
+            {
+                new { path = "{roundFolder}/review-security.md", content = "VERDICT: PASS\n\n# Review\n" },
+                new { path = "{roundFolder}/review-code.md", content = "VERDICT: PASS\n\n# Review\n" },
+            },
+            exitCode = 0,
+        };
+        var bed = await NewBedAsync([Builder(), RateLimited(Rejected(null)), Review("security", "PASS", lineDelayMs: 150), both,
+            Approver("APPROVE")], pause: pause);
+
+        var running = bed.Stages.RunAsync(bed.Job.Id);
+        await UntilAsync(() => Task.FromResult(pause.State.Paused == PauseReason.Quota), "paused");
+        Assert.Equal(clock.GetUtcNow() + PauseController.QuotaRetry, pause.State.ResumesAt);
+        // The slow reviewer goes on and finishes while runs are paused.
+        await UntilAsync(async () => (await RunsAsync(bed)).Count(r => r.Round == 1 && r.EndStatus == RunEndStatus.Finished) == 1, "finished");
+        await Task.Delay(500);
+        Assert.Equal(3, bed.Watcher.Runs.Count);
+        Assert.Equal(JobStage.Review, await StageAsync(bed));
+
+        clock.Advance(PauseController.QuotaRetry);
+        var result = await running.WaitAsync(TimeSpan.FromSeconds(60));
+
+        Assert.Equal(JobStage.Pr, result.Job.Stage);
+        Assert.Equal(new[] { RunEndStatus.Quota, RunEndStatus.Finished, RunEndStatus.Finished }.Order(),
+            (await RunsAsync(bed)).Where(r => r.Round == 1 && r.Agent != "approver").Select(r => r.EndStatus).Order());
+    }
+
+    [Fact]
+    public async Task Pause_on_a_warning_above_the_threshold_starts_no_new_run_until_its_resetsAt()
+    {
+        var clock = new ManualClock();
+        using var pause = NewPause(clock, threshold: 0.8);
+        var resetsAt = clock.GetUtcNow() + TimeSpan.FromHours(1);
+        var warning = new
+        {
+            stdout = RateLimitedLines($"\"status\":\"allowed_warning\",\"utilization\":0.9,\"resetsAt\":{resetsAt.ToUnixTimeSeconds()}"),
+            writeFiles = new[] { new { path = "{jobFolder}/build.md", content = "STATUS: DONE\n\n# Build\n" } },
+            commit = true,
+            exitCode = 0,
+        };
+        var bed = await NewBedAsync([warning, Review("security", "PASS"), Review("code", "PASS"), Approver("APPROVE")], pause: pause);
+
+        var running = bed.Stages.RunAsync(bed.Job.Id);
+        // The build finishes; the warning, read during it, holds the reviewers.
+        await UntilAsync(async () => await StageAsync(bed) == JobStage.Review, "at review");
+        await Task.Delay(500);
+        Assert.Equal(new QuotaWarning(clock.GetUtcNow(), 0.9, resetsAt, Holds: true), pause.State.Warning);
+        Assert.Null(pause.State.Paused);
+        Assert.Single(bed.Watcher.Runs);
+
+        clock.Advance(TimeSpan.FromHours(1));
+        var result = await running.WaitAsync(TimeSpan.FromSeconds(60));
+
+        Assert.Equal(JobStage.Pr, result.Job.Stage);
     }
 
     [Fact]

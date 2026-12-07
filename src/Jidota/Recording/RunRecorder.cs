@@ -7,8 +7,9 @@ namespace Jidota.Recording;
 internal sealed record PermissionDenial(string ToolName, string ToolInput);
 
 /// <summary>
-/// The last <c>rate_limit_event</c> of a run (ticket 28): <c>allowed</c>, <c>allowed_warning</c> or
-/// <c>rejected</c>; a <c>rejected</c> one is kept over any later event.
+/// A <c>rate_limit_event</c> (ticket 28): <c>allowed</c>, <c>allowed_warning</c> or <c>rejected</c>. In
+/// <see cref="RecordedRun"/>, the last of the run, a <c>rejected</c> one being kept over any later event; each one is
+/// also given to <see cref="RunRecording.OnRateLimit"/> as it is read.
 /// </summary>
 /// <param name="Utilization">Only when it is at the top of <c>rate_limit_info</c>, where the reference documents it
 /// (<c>Fixtures/stream-json/README.md</c>, answer 1).</param>
@@ -42,7 +43,9 @@ internal sealed class RunRecorder(JidotaDatabase database, ISecretMasker masker,
     private readonly TimeProvider _clock = clock ?? TimeProvider.System;
 
     /// <summary>Starts recording the run <paramref name="runId"/>, whose <c>agent_runs</c> row exists (Invariant 3).</summary>
-    public RunRecording Start(long runId) => new(runId, database, masker, _clock);
+    /// <param name="onRateLimit">Called with every <c>rate_limit_event</c> read (<see cref="RunRecording.OnRateLimit"/>).</param>
+    public RunRecording Start(long runId, Action<RateLimit>? onRateLimit = null) =>
+        new(runId, database, masker, _clock) { OnRateLimit = onRateLimit };
 
     /// <summary>Records every line of <paramref name="stdout"/> as it is read, then closes the run.</summary>
     public async Task<RecordedRun> RecordAsync(long runId, TextReader stdout, CancellationToken cancellationToken = default)
@@ -95,6 +98,7 @@ internal sealed class RunRecording
     private ResultTotals? _result;
     private readonly List<PermissionDenial> _systemDenials = [];
     private RateLimit? _rateLimit;
+    private RateLimit? _rateLimitRead;
     private bool _authenticationFailed;
     private bool _closed;
 
@@ -108,6 +112,12 @@ internal sealed class RunRecording
 
     /// <summary>Whether a <c>result</c> line was read: a run that exits without one is <c>crashed</c> (ticket 18).</summary>
     public bool HasResult => _result is not null;
+
+    /// <summary>
+    /// Called with every <c>rate_limit_event</c>, once its line is stored: the quota warning of the pause controller
+    /// (ticket 28) is followed as the events arrive, not when the run ends.
+    /// </summary>
+    public Action<RateLimit>? OnRateLimit { get; init; }
 
     /// <summary>
     /// Masks the line, writes it to <c>run_lines</c> at once (a crash keeps all that was received, §5), then
@@ -140,6 +150,12 @@ internal sealed class RunRecording
         }
 
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+        if (_rateLimitRead is { } rateLimit)
+        {
+            _rateLimitRead = null;
+            OnRateLimit?.Invoke(rateLimit);
+        }
 
         // Ids of the tool calls opened by this line, now that they are saved.
         foreach (var entry in db.ChangeTracker.Entries<ToolCall>())
@@ -305,15 +321,15 @@ internal sealed class RunRecording
     {
         if (!line.TryGetProperty("rate_limit_info", out var info) || info.ValueKind != JsonValueKind.Object || Text(info, "status") is not { } status)
             return;
-        // A rejected event decides the end status (quota): a later event does not replace it.
-        if (_rateLimit is { Status: "rejected" })
-            return;
         // resetsAt is in seconds since the epoch (Fixtures/stream-json/README.md, answer 1).
         DateTimeOffset? resetsAt = info.TryGetProperty("resetsAt", out var resets) && resets.TryGetInt64(out var seconds)
             ? DateTimeOffset.FromUnixTimeSeconds(seconds)
             : null;
         double? utilization = info.TryGetProperty("utilization", out var used) && used.TryGetDouble(out var fraction) ? fraction : null;
-        _rateLimit = new RateLimit(status, resetsAt, utilization);
+        _rateLimitRead = new RateLimit(status, resetsAt, utilization);
+        // A rejected event decides the end status (quota): a later event does not replace it.
+        if (_rateLimit is not { Status: "rejected" })
+            _rateLimit = _rateLimitRead;
     }
 
     private ResultTotals ReadResult(JsonElement line)

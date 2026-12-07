@@ -61,8 +61,14 @@ internal static class JidotaHost
         // (§7.4). Its JidotaConfig and JidotaDatabase come from `serve`.
         services.AddSingleton<Jobs.Scheduler>();
 
-        // Jobs/ (ticket 23): the build, review, rework and approve stages. Its IPauseController is registered by
-        // ticket 28; its JidotaConfig and JidotaPaths come from `serve`.
+        // Jobs/ (ticket 28): the global pause on quota and auth, one per instance: the agent stages wait on it before
+        // every run, the launcher gives it every rate-limit event, `jidota resume` and `jidota status` (tickets 31, 32)
+        // read and end it. Its JidotaConfig comes from `serve`.
+        services.AddSingleton<Jobs.PauseController>();
+        services.AddSingleton<Jobs.IPauseController>(provider => provider.GetRequiredService<Jobs.PauseController>());
+        services.AddSingleton<Jobs.IRateLimitObserver>(provider => provider.GetRequiredService<Jobs.PauseController>());
+
+        // Jobs/ (ticket 23): the build, review, rework and approve stages. Its JidotaConfig and JidotaPaths come from `serve`.
         services.AddSingleton<Jobs.AgentStages>();
 
         // Jobs/ (ticket 24): the pr stage, the draft PR of a job, called by the agent stages and by `approve`.

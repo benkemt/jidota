@@ -127,7 +127,8 @@ internal sealed class AgentLauncher(
     IProcessRunner runner,
     AgentLauncherOptions options,
     ILogger<AgentLauncher> logger,
-    TimeProvider? clock = null)
+    TimeProvider? clock = null,
+    IRateLimitObserver? rateLimits = null)
 {
     private readonly TimeProvider _clock = clock ?? TimeProvider.System;
     private readonly RepositorySettings _settings = new(paths);
@@ -186,7 +187,8 @@ internal sealed class AgentLauncher(
 
         using var scope = logger.BeginRunScope(job.Id, run.Id, sessionId.ToString());
         var arguments = Arguments(step.Task(jobFolder, worktree), systemFile, agent, settingsFile, resumed is not null, sessionId, jobFolder);
-        var recording = new RunRecorder(database, masker, _clock).Start(run.Id);
+        // Every rate-limit event goes to the pause controller as it arrives: the quota warning (ticket 28).
+        var recording = new RunRecorder(database, masker, _clock).Start(run.Id, rateLimits is null ? null : rateLimits.Observe);
         var request = new ProcessRequest(options.ClaudeExecutable, arguments)
         {
             WorkingDirectory = worktree,
