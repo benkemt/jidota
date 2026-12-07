@@ -41,8 +41,12 @@ internal abstract partial record AgentStep
         public override string Task(string jobFolder, string worktree) => $"Mode: build. Job folder: {jobFolder}. Worktree: {worktree}";
     }
 
-    /// <summary>The builder in mode rework: resumes the builder session (<c>--resume</c>).</summary>
-    public sealed record Rework(int ReworkRound, Guid BuilderSessionId) : AgentStep
+    /// <summary>
+    /// The builder in mode rework: resumes the builder session (<c>--resume</c>). With no session to resume
+    /// (<c>null</c>: none recorded, or it cannot be resumed), a fresh builder with the same task and a new
+    /// session (<c>--session-id</c>, ticket 23).
+    /// </summary>
+    public sealed record Rework(int ReworkRound, Guid? BuilderSessionId) : AgentStep
     {
         public override string Agent => "builder";
 
@@ -136,7 +140,7 @@ internal sealed class AgentLauncher(
     /// <paramref name="cancellationToken"/> kills the process tree and the run ends <c>cancelled</c>; the
     /// outcome is returned, not an exception, so the caller always learns how the run was closed.
     /// </summary>
-    /// <param name="attempt">1, or 2 for the one restart of a step (§7.1).</param>
+    /// <param name="attempt">The run's number within its step: 1, then + 1 for each restart or send-back (ticket 23).</param>
     public async Task<AgentRunOutcome> RunAsync(Job job, AgentStep step, int attempt = 1, CancellationToken cancellationToken = default)
     {
         var repository = RemoteRepository.Parse(job.CodeRepository)
@@ -156,7 +160,8 @@ internal sealed class AgentLauncher(
 
         // A rework resumes the builder session; every other run gets a session id chosen here, before the
         // process starts, so the row names it from the start (§2).
-        var sessionId = step is AgentStep.Rework rework ? rework.BuilderSessionId : Guid.NewGuid();
+        var resumed = step is AgentStep.Rework { BuilderSessionId: { } builderSession } ? builderSession : (Guid?)null;
+        var sessionId = resumed ?? Guid.NewGuid();
         var start = await git.StartingCommitAsync(job.Id, cancellationToken).ConfigureAwait(false);
         var run = new AgentRun
         {
@@ -180,7 +185,7 @@ internal sealed class AgentLauncher(
         }, cancellationToken).ConfigureAwait(false);
 
         using var scope = logger.BeginRunScope(job.Id, run.Id, sessionId.ToString());
-        var arguments = Arguments(step.Task(jobFolder, worktree), systemFile, agent, settingsFile, step, sessionId, jobFolder);
+        var arguments = Arguments(step.Task(jobFolder, worktree), systemFile, agent, settingsFile, resumed is not null, sessionId, jobFolder);
         var recording = new RunRecorder(database, masker, _clock).Start(run.Id);
         var request = new ProcessRequest(options.ClaudeExecutable, arguments)
         {
@@ -217,7 +222,7 @@ internal sealed class AgentLauncher(
     }
 
     /// <summary>The argv of ticket 18, in its order. Never <c>--dangerously-skip-permissions</c> (Invariant 13).</summary>
-    private List<string> Arguments(string task, string systemFile, AgentFile agent, string settingsFile, AgentStep step, Guid sessionId, string jobFolder)
+    private List<string> Arguments(string task, string systemFile, AgentFile agent, string settingsFile, bool resume, Guid sessionId, string jobFolder)
     {
         List<string> arguments =
         [
@@ -234,7 +239,7 @@ internal sealed class AgentLauncher(
             "--permission-prompts", "none",
         ];
         // On a --resume, Claude Code sends the system prompt of the session's first launch again (§11).
-        arguments.AddRange(step is AgentStep.Rework ? ["--resume", sessionId.ToString()] : ["--session-id", sessionId.ToString()]);
+        arguments.AddRange(resume ? ["--resume", sessionId.ToString()] : ["--session-id", sessionId.ToString()]);
         arguments.AddRange(
         [
             "--add-dir", jobFolder,

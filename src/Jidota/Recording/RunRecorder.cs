@@ -21,13 +21,16 @@ internal sealed record RateLimit(string Status, DateTimeOffset? ResetsAt, double
 /// <param name="Subtype"><c>subtype</c> of <c>result</c>; <c>null</c> without one.</param>
 /// <param name="PermissionDenials">From <c>permission_denials</c> of <c>result</c>, which is authoritative; without a
 /// <c>result</c>, from the <c>system</c> / <c>permission_denied</c> lines (best effort).</param>
+/// <param name="SessionStarted">Whether a <c>system</c> / <c>init</c> line was read: a run without one never started its
+/// session (a <c>--resume</c> of a session that cannot be resumed, ticket 23).</param>
 internal sealed record RecordedRun(
     RunEndStatus EndStatus,
     bool HasResult,
     bool? IsError,
     string? Subtype,
     IReadOnlyList<PermissionDenial> PermissionDenials,
-    RateLimit? RateLimit);
+    RateLimit? RateLimit,
+    bool SessionStarted = false);
 
 /// <summary>
 /// Records one agent run from the standard output of <c>claude -p --output-format stream-json --verbose</c>
@@ -87,6 +90,7 @@ internal sealed class RunRecording
     private readonly Dictionary<string, Usage> _turnUsage = new(StringComparer.Ordinal);
 
     private Guid? _sessionId;
+    private bool _initRead;
     private string? _model;
     private ResultTotals? _result;
     private readonly List<PermissionDenial> _systemDenials = [];
@@ -193,7 +197,7 @@ internal sealed class RunRecording
         run.EndedAt = _clock.GetUtcNow();
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
-        return new RecordedRun(endStatus, _result is not null, _result?.IsError, _result?.Subtype, denials, _rateLimit);
+        return new RecordedRun(endStatus, _result is not null, _result?.IsError, _result?.Subtype, denials, _rateLimit, _initRead);
     }
 
     /// <summary>The end status of ticket 15, in its order: the first that applies wins.</summary>
@@ -218,6 +222,7 @@ internal sealed class RunRecording
         switch (Text(line, "type"))
         {
             case "system" when Text(line, "subtype") == "init":
+                _initRead = true;
                 if (Guid.TryParse(Text(line, "session_id"), out var sessionId))
                     _sessionId = sessionId;
                 _model = Text(line, "model") ?? _model;

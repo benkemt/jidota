@@ -1,5 +1,6 @@
 # 23 — Build, review, rework and approve stages
 
+**Status:** done
 **Depends on:** 18, 20, 21, 22
 **Reference:** ARCHITECTURE.md §2 (The loop is code), §4 (The job state machine: build, review(n),
 rework, approve, blocked), §7.1 (Retry), §7.4 (Within a job), §12 (Invariants 4, 6)
@@ -54,8 +55,8 @@ Rules:
 
 ## Acceptance criteria
 
-- [ ] Every stage row and run-end row behaves as stated
-- [ ] A transition is committed before the next run starts
-- [ ] Reviewers run in parallel and the job waits for all of them
-- [ ] A rework resumes the builder session, with a fresh builder as fallback
-- [ ] No routing reads the agent's reply text
+- [x] Every stage row and run-end row behaves as stated
+- [x] A transition is committed before the next run starts
+- [x] Reviewers run in parallel and the job waits for all of them
+- [x] A rework resumes the builder session, with a fresh builder as fallback
+- [x] No routing reads the agent's reply text

@@ -256,7 +256,10 @@ internal sealed class AgentRun
     /// <summary>Starting commit: clean (<c>true</c>) or dirty.</summary>
     public bool StartClean { get; set; }
 
-    /// <summary>1 for the first run of a step, 2 for its one restart (§7.1).</summary>
+    /// <summary>
+    /// The run's number within its step (one agent in one round): 1 for the first, then + 1 for each restart
+    /// (§7.1), send-back (an agent file missing or malformed) and run started again after a pause (ticket 23).
+    /// </summary>
     public int Attempt { get; set; } = 1;
 
     public RunEndStatus EndStatus { get; set; } = RunEndStatus.Running;
