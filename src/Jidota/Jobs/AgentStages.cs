@@ -43,6 +43,12 @@ internal enum StagesStop
 
     /// <summary>The job was at no stage of this loop (created, pr, blocked, needs-human, done, cancelled).</summary>
     NotRunning,
+
+    /// <summary>
+    /// A drain stop (<c>jidota stop</c>, ticket 30) came before the next run: the job stays at the stage it is committed at,
+    /// and carries on at its next step on the next start.
+    /// </summary>
+    Stopped,
 }
 
 /// <summary>Where the loop left the job, as stored.</summary>
@@ -61,6 +67,9 @@ internal sealed record StagesResult(Job Job, StagesStop Stop);
 /// What a step has already run is read from <c>agent_runs</c>, not kept in memory: one step is one agent in one
 /// round (<c>builder</c> round 0 for the build, round n for the rework of round n; each reviewer and the
 /// approver in round n), so a job resumed after a restart (ticket 30) keeps its restarts and send-backs.
+/// <para>
+/// A drain stop (<paramref name="stop"/>, ticket 30) never interrupts a run: the loop ends before the next run starts.
+/// </para>
 /// </summary>
 internal sealed class AgentStages(
     AgentLauncher launcher,
@@ -70,7 +79,8 @@ internal sealed class AgentStages(
     JidotaPaths paths,
     IPauseController pause,
     IPullRequestStage pullRequest,
-    ILogger<AgentStages> logger)
+    ILogger<AgentStages> logger,
+    StopSignal? stop = null)
 {
     /// <summary>Run end statuses restarted once, then needs-human (§7.1).</summary>
     private static readonly HashSet<RunEndStatus> RunFailures = [RunEndStatus.Timeout, RunEndStatus.Budget, RunEndStatus.Crashed];
@@ -201,11 +211,14 @@ internal sealed class AgentStages(
             var runs = await Task.WhenAll(toRun.Select(name =>
                 RunStepAsync(job, _ => new AgentStep.Review(name, round), cancellationToken))).ConfigureAwait(false);
 
-            // A cancel stops the job where it is; then a reviewer for a human.
+            // A cancel stops the job where it is; then a reviewer for a human; then a drain stop, which leaves the round to be
+            // decided again at the next start, from the files of the reviewers that ran (ticket 30).
             if (runs.FirstOrDefault(r => r.Stop == StagesStop.Cancelled) is not null)
                 return StagesStop.Cancelled;
             if (runs.FirstOrDefault(r => r.Stop == StagesStop.NeedsHuman) is { } human)
                 return await StopAsync(job.Id, StagesStop.NeedsHuman, human.Reason, cancellationToken).ConfigureAwait(false);
+            if (runs.Any(r => r.Stop == StagesStop.Stopped))
+                return StagesStop.Stopped;
         }
     }
 
@@ -281,17 +294,38 @@ internal sealed class AgentStages(
         while (true)
         {
             // No run starts during a pause on quota or auth, or above the quota warning threshold (§7.1, ticket 28);
-            // runs in progress are not stopped. A cancel while waiting stops the job where it is, as during a run.
-            try
+            // runs in progress are not stopped. A cancel while waiting stops the job where it is, as during a run; so does
+            // a drain stop, which would otherwise wait for the end of the pause (ticket 30).
+            using (var wait = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, stop?.Stopping ?? CancellationToken.None))
             {
-                await pause.WaitUntilRunsAllowedAsync(cancellationToken).ConfigureAwait(false);
+                try
+                {
+                    await pause.WaitUntilRunsAllowedAsync(wait.Token).ConfigureAwait(false);
+                }
+                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+                {
+                    return new StepRun(step, StagesStop.Cancelled, null);
+                }
+                catch (OperationCanceledException) when (stop?.IsStopping == true)
+                {
+                }
             }
-            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+
+            // jidota stop: no new run starts, the job stays at its committed stage (§6, ticket 30).
+            if (stop?.IsStopping == true)
             {
-                return new StepRun(step, StagesStop.Cancelled, null);
+                logger.LogInformation("Job {job}: jidota is stopping, {agent} not started; the job carries on at the next start", job.Id, step.Agent);
+                return new StepRun(step, StagesStop.Stopped, null);
             }
 
             var history = await HistoryAsync(job.Id, step, cancellationToken).ConfigureAwait(false);
+            // A step that has failed twice never runs a third time (§7.1). Within one loop the second failure returns below;
+            // a step found here with two is one resumed after a crash of jidota, whose run the recovery closed crashed
+            // (ticket 30): that is its second failure.
+            var failed = history.Where(r => RunFailures.Contains(r.EndStatus) && !notResumed.Contains(r.Id)).ToList();
+            if (failed.Count >= 2)
+                return new StepRun(step, StagesStop.NeedsHuman, $"{step.Agent}: run ended {Word(failed[^1].EndStatus)} after one restart");
+
             // Every run of the step counts: restarts, send-backs and runs cut by a pause.
             var outcome = await launcher.RunAsync(job, step, attempt: history.Count + 1, cancellationToken).ConfigureAwait(false);
             var status = outcome.EndStatus;

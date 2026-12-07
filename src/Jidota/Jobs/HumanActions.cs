@@ -191,6 +191,7 @@ internal sealed class HumanActions(
         SchedulerDecision.Closed => new ActionResult(ActionStatus.Failed, "the issue is closed"),
         SchedulerDecision.SpecIssue => new ActionResult(ActionStatus.Failed, "a spec issue is never started itself"),
         SchedulerDecision.NotAnIssue => new ActionResult(ActionStatus.NotFound, "not an issue"),
+        SchedulerDecision.Stopping => new ActionResult(ActionStatus.Failed, "not started: jidota is stopping, no new job starts"),
         _ => new ActionResult(ActionStatus.Failed, decision.GetType().Name),
     };
 
@@ -268,8 +269,11 @@ internal sealed class HumanActions(
                 return moved;
             }
 
-            runner.Start(job.Id);
-            return new ActionResult(ActionStatus.Accepted, $"job {job.Id}: rework round {round} started")
+            // During a drain stop no run starts (ticket 30): the rework is committed, and the next start resumes it.
+            var started = runner.Start(job.Id);
+            return new ActionResult(ActionStatus.Accepted, started
+                ? $"job {job.Id}: rework round {round} started"
+                : $"job {job.Id}: rework round {round} recorded; jidota is stopping, it starts at the next start")
             {
                 Job = await ReadAsync(job.Id, cancellationToken).ConfigureAwait(false),
             };

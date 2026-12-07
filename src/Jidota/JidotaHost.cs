@@ -82,6 +82,15 @@ internal static class JidotaHost
         services.AddSingleton<Jobs.IJobRunner>(provider => provider.GetRequiredService<Jobs.JobRunner>());
         services.AddSingleton<Jobs.HumanActions>();
 
+        // Jobs/ (ticket 30): the drain stop of `jidota stop` (through POST /api/stop, ticket 31), read by the scheduler, the
+        // runner and the agent stages; then the start of the instance, a hosted service registered before the poller, so the
+        // instance lock is held and the jobs recovered before the first poll. Its JidotaDatabase and GitHubProject come from
+        // `serve`.
+        services.AddSingleton<Jobs.StopSignal>();
+        services.AddSingleton<Jobs.DrainStop>();
+        services.AddSingleton<Jobs.Recovery>();
+        services.AddHostedService<Jobs.InstanceService>();
+
         // Poller/ (ticket 27): a poll at start, then every poll interval, as a hosted service. One PollerService, so that
         // `jidota status` reads the last poll of the one that runs. Its GitHubProject, JidotaConfig and JidotaDatabase
         // come from `serve`.
@@ -99,7 +108,7 @@ internal static class JidotaHost
         services.AddSingleton(new PostgresContainerOptions());
 
         // Data/ (ticket 11): JidotaDatabase needs config.json and secrets.json (JidotaDatabase.From),
-        // registered by the command that loads the configuration (`serve`, ticket 32), which also holds
-        // the InstanceLock of JidotaDatabase.StartInstanceAsync for as long as it runs (ticket 30).
+        // registered by the command that loads the configuration (`serve`, ticket 32). The InstanceLock of
+        // JidotaDatabase.StartInstanceAsync is held by Jobs.InstanceService for as long as the host runs (ticket 30).
     }
 }

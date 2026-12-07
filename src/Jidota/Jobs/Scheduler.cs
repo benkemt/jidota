@@ -71,6 +71,9 @@ internal abstract record SchedulerDecision(string Ticket)
 
     /// <summary>The job is created (ticket 22).</summary>
     public sealed record Started(string Ticket, Job Job) : SchedulerDecision(Ticket);
+
+    /// <summary>jidota is stopping (<c>jidota stop</c>, ticket 30): no new job starts; the ticket stays as it is.</summary>
+    public sealed record Stopping(string Ticket) : SchedulerDecision(Ticket);
 }
 
 /// <summary>
@@ -124,12 +127,38 @@ internal static class SchedulerRules
         if (parsed is not ParsedIssue.Ticket { Value: var ticket })
             return new SchedulerDecision.NeedsHuman(url, IssueParser.InvalidTicketYaml);
 
+        var built = Request(item, ticket, items);
+        if (built.Refused is { } refused)
+            return new SchedulerDecision.NeedsHuman(url, refused);
+
+        // The Status is the only source of truth for a dependency, never the commit subject: a host rewrites the
+        // squash message of a merged PR (trap of §11).
+        if (built.Dependencies.Any(d => d.Status != ProjectStatus.Done))
+            return new SchedulerDecision.Waiting(url, built.Dependencies);
+
+        if (Busy(ticket, openJobs, parallelJobs) is { } busy)
+            return new SchedulerDecision.Busy(url, busy);
+
+        return new SchedulerDecision.Eligible(url, built.Request!);
+    }
+
+    /// <summary>What <see cref="Request"/> built: the request, or why there is none, and every dependency with its Status.</summary>
+    internal sealed record BuiltRequest(JobRequest? Request, string? Refused, IReadOnlyList<DependencyStatus> Dependencies);
+
+    /// <summary>
+    /// The request of the job of <paramref name="ticket"/>, the ticket of <paramref name="item"/>: what <c>spec.md</c> copies
+    /// of it, of its spec and of its dependencies (ticket 22), each dependency found done by its Status. Also used to resume a
+    /// job left at <c>created</c> (<see cref="Recovery"/>, ticket 30), whose <c>spec.md</c> is written from the Project.
+    /// </summary>
+    public static BuiltRequest Request(ProjectItem item, TicketIssue ticket, IReadOnlyList<ProjectItem> items)
+    {
+        var url = item.Content.Url!;
         // A ticket is turned into a job with its spec (spec.md, job_work_items): one it cannot reach is invalid
         // input, which goes to Needs human with the reason (§9.2 Invalid input).
         if (ticket.ParentSpec is not { } specUrl)
-            return new SchedulerDecision.NeedsHuman(url, "parent_spec is missing from the ticket");
+            return new BuiltRequest(null, "parent_spec is missing from the ticket", []);
         if (items.FirstOrDefault(i => i.Content.Url == specUrl) is not { } spec)
-            return new SchedulerDecision.NeedsHuman(url, $"the parent spec {specUrl} is not in the Project");
+            return new BuiltRequest(null, $"the parent spec {specUrl} is not in the Project", []);
 
         // The spec's tickets are the Project items whose yaml names it as parent_spec, [HUMAN] tickets included, as
         // StatusWriter counts them for the Status of the spec (ticket 21).
@@ -140,24 +169,17 @@ internal static class SchedulerRules
             .Select(t => (t.Item, Ticket: ((ParsedIssue.Ticket)t.Parsed).Value))
             .ToList();
         if (IssueParser.CheckDependencies(ticket, specTickets.Select(t => t.Ticket.Id), specUrl) is { } unknown)
-            return new SchedulerDecision.NeedsHuman(url, unknown);
+            return new BuiltRequest(null, unknown, []);
 
-        // The Status is the only source of truth for a dependency, never the commit subject: a host rewrites the
-        // squash message of a merged PR (trap of §11).
         var dependencies = ticket.DependsOn
             .Select(id => specTickets.First(t => t.Ticket.Id == id))
             .ToList();
         var states = dependencies.Select(d => new DependencyStatus(d.Ticket.Id, d.Item.Content.Url!, d.Item.Status)).ToList();
-        if (states.Any(d => d.Status != ProjectStatus.Done))
-            return new SchedulerDecision.Waiting(url, states);
-
-        if (Busy(ticket, openJobs, parallelJobs) is { } busy)
-            return new SchedulerDecision.Busy(url, busy);
 
         var request = new JobRequest(
             ticket,
             url,
-            content.Body,
+            item.Content.Body,
             specUrl,
             spec.Content.Title,
             spec.Content.Body,
@@ -169,7 +191,7 @@ internal static class SchedulerRules
                 // A [HUMAN] ticket has no commit (ticket 19).
                 d.Ticket.IsHuman ? null : JobNaming.CommitSubject(d.Ticket.Id, d.Ticket.Title, JobNaming.TicketKey(d.Ticket.Key, d.Item.Content.Url!)),
                 FoundDone))]);
-        return new SchedulerDecision.Eligible(url, request);
+        return new BuiltRequest(request, null, states);
     }
 
     /// <summary>
@@ -219,6 +241,7 @@ internal static class SchedulerRules
 /// is refused, and its touches and its slot count against the others before its job exists.
 /// </para>
 /// <para>One instance per machine (§7.4): this lock is enough only because the instance lock of <c>serve</c> holds.</para>
+/// <para>During a drain stop (<paramref name="stop"/>, ticket 30) no job starts.</para>
 /// </remarks>
 internal sealed class Scheduler(
     JobCreation creation,
@@ -227,7 +250,8 @@ internal sealed class Scheduler(
     StatusWriter status,
     JidotaConfig config,
     ILogger<Scheduler> logger,
-    IJobRunner? runner = null)
+    IJobRunner? runner = null,
+    StopSignal? stop = null)
 {
     private readonly SemaphoreSlim _lock = new(1, 1);
 
@@ -263,6 +287,10 @@ internal sealed class Scheduler(
     public async Task<SchedulerDecision> StartAsync(ProjectItem item, IReadOnlyList<ProjectItem> items, CancellationToken cancellationToken = default,
         string? startedBy = null)
     {
+        // jidota stop: no new job starts (§6, ticket 30); the ticket keeps its Status, and a later start takes it up.
+        if (stop?.IsStopping == true)
+            return Report(new SchedulerDecision.Stopping(item.Content.Url ?? item.Id));
+
         // The issue state is not in the Project item list: read for a Ready issue only, outside the lock.
         var issueOpen = true;
         if (item is { Status: ProjectStatus.Ready, Content: { Type: "Issue", Repository: { } repository, Number: { } number } })
@@ -395,6 +423,9 @@ internal sealed class Scheduler(
                 break;
             case SchedulerDecision.Deferred deferred:
                 logger.LogWarning("Ticket {ticket} not started, stays Ready for the next poll: {reason}", deferred.Ticket, deferred.Reason);
+                break;
+            case SchedulerDecision.Stopping stopping:
+                logger.LogInformation("Ticket {ticket} not started: jidota is stopping", stopping.Ticket);
                 break;
             case SchedulerDecision.Closed or SchedulerDecision.SpecIssue or SchedulerDecision.NotAnIssue:
                 logger.LogDebug("Project item {ticket} is never started ({decision})", decision.Ticket, decision.GetType().Name);

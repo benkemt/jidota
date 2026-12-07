@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Jidota.Data;
+using Microsoft.EntityFrameworkCore;
 
 namespace Jidota.Recording;
 
@@ -46,6 +47,35 @@ internal sealed class RunRecorder(JidotaDatabase database, ISecretMasker masker,
     /// <param name="onRateLimit">Called with every <c>rate_limit_event</c> read (<see cref="RunRecording.OnRateLimit"/>).</param>
     public RunRecording Start(long runId, Action<RateLimit>? onRateLimit = null) =>
         new(runId, database, masker, _clock) { OnRateLimit = onRateLimit };
+
+    /// <summary>
+    /// Closes every run still <c>running</c> in the database (ARCHITECTURE.md §7.3, step 1; ticket 30): read at the start of
+    /// the instance, before any run starts, such a run has no process left: jidota stopped during it (a crash, a kill, a
+    /// reboot). It ends <c>crashed</c>, with no cost and the tokens counted up to its last message (§5), read back from its
+    /// stored lines, as are its session and model.
+    /// </summary>
+    /// <returns>The runs closed, with their job, agent and round.</returns>
+    public async Task<IReadOnlyList<AgentRun>> CloseOrphanedRunsAsync(CancellationToken cancellationToken = default)
+    {
+        await using var db = database.CreateContext();
+        var runs = await db.AgentRuns.Where(r => r.EndStatus == RunEndStatus.Running).OrderBy(r => r.Id)
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+        foreach (var run in runs)
+        {
+            var lines = await db.RunLines.AsNoTracking().Where(l => l.RunId == run.Id).OrderBy(l => l.Order).Select(l => l.Line)
+                .ToListAsync(cancellationToken).ConfigureAwait(false);
+            var read = RunRecording.ReadBack(lines);
+            if (read.SessionId is { } sessionId)
+                run.SessionId = sessionId;
+            run.Model = read.Model ?? run.Model;
+            (run.InputTokens, run.OutputTokens, run.CacheCreationTokens, run.CacheReadTokens) = read.Tokens;
+            run.TotalCostUsd = null;
+            run.EndStatus = RunEndStatus.Crashed;
+            run.EndedAt = _clock.GetUtcNow();
+        }
+        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        return runs;
+    }
 
     /// <summary>Records every line of <paramref name="stdout"/> as it is read, then closes the run.</summary>
     public async Task<RecordedRun> RecordAsync(long runId, TextReader stdout, CancellationToken cancellationToken = default)
@@ -214,6 +244,44 @@ internal sealed class RunRecording
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         return new RecordedRun(endStatus, _result is not null, _result?.IsError, _result?.Subtype, denials, _rateLimit, _initRead);
+    }
+
+    /// <summary>What a run's stored lines say of it, for a run closed without its process (<see cref="RunRecorder.CloseOrphanedRunsAsync"/>).</summary>
+    internal sealed record ReadBackRun(Guid? SessionId, string? Model, (long Input, long Output, long CacheCreation, long CacheRead) Tokens);
+
+    /// <summary>
+    /// Session, model and the tokens up to the last message, from the lines of a run as stored (masked): the per-message usage
+    /// of its <c>assistant</c> lines, each message counted once, as <see cref="CloseAsync"/> does for a run without
+    /// <c>result</c>.
+    /// </summary>
+    internal static ReadBackRun ReadBack(IEnumerable<string> lines)
+    {
+        Guid? sessionId = null;
+        string? model = null;
+        var turnUsage = new Dictionary<string, Usage>(StringComparer.Ordinal);
+        foreach (var line in lines)
+        {
+            using var document = Parse(line);
+            if (document?.RootElement is not { ValueKind: JsonValueKind.Object } root)
+                continue;
+            switch (Text(root, "type"))
+            {
+                case "system" when Text(root, "subtype") == "init":
+                    if (Guid.TryParse(Text(root, "session_id"), out var id))
+                        sessionId = id;
+                    model = Text(root, "model") ?? model;
+                    break;
+                case "assistant" when root.TryGetProperty("message", out var message) && message.ValueKind == JsonValueKind.Object:
+                    if (Text(message, "id") is { } messageId && message.TryGetProperty("usage", out var usage) && usage.ValueKind == JsonValueKind.Object)
+                        turnUsage[messageId] = Usage.Of(usage);
+                    break;
+            }
+        }
+        return new ReadBackRun(sessionId, model, (
+            turnUsage.Values.Sum(u => u.Input),
+            turnUsage.Values.Sum(u => u.Output),
+            turnUsage.Values.Sum(u => u.CacheCreation),
+            turnUsage.Values.Sum(u => u.CacheRead)));
     }
 
     /// <summary>The end status of ticket 15, in its order: the first that applies wins.</summary>

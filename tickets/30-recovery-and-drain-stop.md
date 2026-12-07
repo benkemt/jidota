@@ -1,5 +1,6 @@
 # 30 — Startup recovery, drain stop and single instance
 
+**Status:** done
 **Depends on:** 11, 21, 23, 28
 **Reference:** ARCHITECTURE.md §1 (guarantee: a job survives a stop, a crash or a reboot), §7.3
 (Recovery), §7.4 (One instance per machine), §11 (Runtime: `jidota` crashes during a run, `jidota
@@ -43,7 +44,7 @@ job goes on.
 
 ## Acceptance criteria
 
-- [ ] `jidota stop` never interrupts a running agent run (feature success criterion)
-- [ ] After a crash, every unfinished job resumes at its stage, crashed runs started again once
-- [ ] Two instances never run against one database
-- [ ] Ticket Statuses are rewritten from their jobs at start
+- [x] `jidota stop` never interrupts a running agent run (feature success criterion)
+- [x] After a crash, every unfinished job resumes at its stage, crashed runs started again once
+- [x] Two instances never run against one database
+- [x] Ticket Statuses are rewritten from their jobs at start

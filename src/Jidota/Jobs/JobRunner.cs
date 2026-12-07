@@ -27,10 +27,16 @@ internal interface IJobRunner
 /// at <c>pr</c>, at a human, or cancelled.
 /// </summary>
 /// <remarks>
+/// <para>
 /// The slots are not checked here: the scheduler checks them before it creates a job (§7.4), and a human rework runs even
 /// when they are full (code-factory skill, step 7).
+/// </para>
+/// <para>
+/// During a drain stop (<paramref name="stop"/>, ticket 30) no loop starts: the job stays at its committed stage and the
+/// recovery of the next start resumes it.
+/// </para>
 /// </remarks>
-internal sealed class JobRunner(AgentStages stages, ILogger<JobRunner> logger) : IJobRunner
+internal sealed class JobRunner(AgentStages stages, ILogger<JobRunner> logger, StopSignal? stop = null) : IJobRunner
 {
     private sealed record Loop(Task Task, CancellationTokenSource Cancel);
 
@@ -43,6 +49,12 @@ internal sealed class JobRunner(AgentStages stages, ILogger<JobRunner> logger) :
         {
             if (_loops.ContainsKey(jobId))
                 return false;
+            // Checked under the lock: WhenIdleAsync, which reads the loops under it after the flag is set, never misses one.
+            if (stop?.IsStopping == true)
+            {
+                logger.LogInformation("Job {job}: not started, jidota is stopping; it carries on at the next start", jobId);
+                return false;
+            }
             var cancel = new CancellationTokenSource();
             // Task.Run: the caller (a poll, an API call) returns at once, without waiting for the first await of the loop.
             var task = Task.Run(() => RunAsync(jobId, cancel.Token));
@@ -55,6 +67,34 @@ internal sealed class JobRunner(AgentStages stages, ILogger<JobRunner> logger) :
     {
         lock (_gate)
             return _loops.ContainsKey(jobId);
+    }
+
+    /// <summary>The loops running.</summary>
+    public int ActiveCount
+    {
+        get
+        {
+            lock (_gate)
+                return _loops.Count;
+        }
+    }
+
+    /// <summary>
+    /// Returns once no loop runs (the drain stop, ticket 30). Meant for after <see cref="StopSignal.Stop"/>: no loop starts
+    /// then, and each loop ends at its next run, so the wait ends once the runs in progress have finished.
+    /// </summary>
+    public async Task WhenIdleAsync()
+    {
+        while (true)
+        {
+            Task[] loops;
+            lock (_gate)
+                loops = [.. _loops.Values.Select(l => l.Task)];
+            if (loops.Length == 0)
+                return;
+            // RunAsync never throws: it logs what ends the loop.
+            await Task.WhenAll(loops).ConfigureAwait(false);
+        }
     }
 
     public async Task<bool> StopAsync(string jobId)

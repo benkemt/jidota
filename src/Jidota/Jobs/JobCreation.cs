@@ -235,12 +235,21 @@ internal sealed class JobCreation(
         }
     }
 
-    private async Task<Job> StartAsync(JobCreationOutcome.Created created, CancellationToken cancellationToken)
+    /// <summary>
+    /// A job found at <c>created</c> on start (ticket 30): step 5 again, from <paramref name="request"/>, read from the Project
+    /// by the recovery. Each part is idempotent (§7.2): the Status already right is left alone, the worktree recorded for
+    /// the job is filled again (nothing has run in it yet), and <c>spec.md</c> is written whole.
+    /// </summary>
+    /// <returns>The job as it ended: at build, or needs-human when its worktree cannot be filled.</returns>
+    public Task<Job> ResumeAsync(Job job, JobRequest request, CancellationToken cancellationToken = default) =>
+        StartAsync(new JobCreationOutcome.Created(new PreparedJob(request, job.CodeRepository, job.StartBranch), job), cancellationToken, resumed: true);
+
+    private async Task<Job> StartAsync(JobCreationOutcome.Created created, CancellationToken cancellationToken, bool resumed = false)
     {
         var job = created.Job;
         var request = created.From.Request;
         using var scope = logger.BeginScope(new Dictionary<string, object> { ["job_id"] = job.Id });
-        logger.LogInformation("Job {job} created for {ticket}", job.Id, job.TicketUrl);
+        logger.LogInformation(resumed ? "Job {job} resumed at created for {ticket}" : "Job {job} created for {ticket}", job.Id, job.TicketUrl);
 
         // The Status written after the commit (§5 Integrity); a failed write stays pending for the next poll.
         await status.TryWriteAsync(job.Id, cancellationToken: cancellationToken).ConfigureAwait(false);
