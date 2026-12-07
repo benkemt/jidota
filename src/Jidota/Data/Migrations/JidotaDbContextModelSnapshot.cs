@@ -155,9 +155,21 @@ namespace Jidota.Data.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
+                    b.Property<string>("Decision")
+                        .HasColumnType("text")
+                        .HasColumnName("decision");
+
+                    b.Property<string>("DecisionReason")
+                        .HasColumnType("text")
+                        .HasColumnName("decision_reason");
+
                     b.Property<string>("Diff")
                         .HasColumnType("text")
                         .HasColumnName("diff");
+
+                    b.Property<string>("DiffStat")
+                        .HasColumnType("text")
+                        .HasColumnName("diff_stat");
 
                     b.Property<string>("Key")
                         .HasColumnType("text")
@@ -174,6 +186,10 @@ namespace Jidota.Data.Migrations
                     b.Property<string>("Reason")
                         .HasColumnType("text")
                         .HasColumnName("reason");
+
+                    b.Property<int>("ReworkRounds")
+                        .HasColumnType("integer")
+                        .HasColumnName("rework_rounds");
 
                     b.Property<int>("Round")
                         .HasColumnType("integer")

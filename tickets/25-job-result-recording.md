@@ -1,5 +1,6 @@
 # 25 — Job result recording
 
+**Status:** done
 **Depends on:** 08, 11, 23, 24
 **Reference:** ARCHITECTURE.md §5 (Job result, Work item); feature "Every implemented ticket keeps
 its result"
@@ -41,7 +42,7 @@ Run the end-to-end happy path of ticket 23 then query the job: every row of the 
 
 ## Acceptance criteria
 
-- [ ] Every row of the table is stored for a finished job, whatever its outcome
-- [ ] Each job is linked to every `(scope)` work item, and none of the `(context)` ones
-- [ ] No work item content is read
-- [ ] Missing optional parts (no test counts, no PR) are stored as absent, not as errors
+- [x] Every row of the table is stored for a finished job, whatever its outcome
+- [x] Each job is linked to every `(scope)` work item, and none of the `(context)` ones
+- [x] No work item content is read
+- [x] Missing optional parts (no test counts, no PR) are stored as absent, not as errors

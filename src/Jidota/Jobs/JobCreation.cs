@@ -138,7 +138,8 @@ internal sealed class JobCreation(
     /// Steps 3 and 4, in the transaction of <paramref name="db"/>, which the caller commits: takes the next job
     /// id, adds the worktree on <c>factory/&lt;job-id&gt;</c> at <c>origin/&lt;start_branch&gt;</c> without
     /// checkout, and inserts the job at stage <c>created</c> with its job event and its Status to write
-    /// (In Progress): the three are committed together (§5 Integrity).
+    /// (In Progress): the three are committed together (§5 Integrity), with the job's <c>(scope)</c> work items
+    /// (ticket 25).
     /// </summary>
     /// <remarks>
     /// No checkout happens here: on a large repository it would hold every other decision of the scheduler
@@ -196,6 +197,9 @@ internal sealed class JobCreation(
             ToStage = JobStage.Created,
             Who = JidotaDatabase.Jidota,
         });
+        // The work items the job implements, from the spec's (scope) sources, committed with the job (ticket 25).
+        // Only their reference and title, as the spec gives them: no work item is read (§1 non-goal).
+        db.JobWorkItems.AddRange(JobResults.WorkItems(jobId, request.SpecTitle, request.SpecBody));
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return new JobCreationOutcome.Created(prepared, job);
     }

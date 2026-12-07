@@ -86,7 +86,8 @@ public sealed class AgentStagesTests : IClassFixture<PostgresFixture>, IDisposab
 
     // --- bed ------------------------------------------------------------------------------------
 
-    private sealed record Bed(AgentStages Stages, JidotaDatabase Database, Job Job, Watcher Watcher, FakePause Pause, FakeDelivery Delivery);
+    private sealed record Bed(AgentStages Stages, JidotaDatabase Database, Job Job, Watcher Watcher, FakePause Pause, FakeDelivery Delivery,
+        StatusWriter Status, GitHost Git);
 
     private sealed class FakePause : IPauseController
     {
@@ -150,7 +151,10 @@ public sealed class AgentStagesTests : IClassFixture<PostgresFixture>, IDisposab
         }
     }
 
-    private async Task<Bed> NewBedAsync(object[] scenarios, TimeSpan? runDuration = null)
+    /// <param name="specBody">The body of the job's spec; its <c>(scope)</c> sources are the job's work items.</param>
+    /// <param name="delivery">The pr stage; <c>null</c>: <see cref="FakeDelivery"/>, which records the call only.</param>
+    private async Task<Bed> NewBedAsync(object[] scenarios, TimeSpan? runDuration = null, string specBody = "The spec body.\n",
+        Func<GitHost, JidotaDatabase, StatusWriter, IPullRequestStage>? delivery = null)
     {
         var database = new JidotaDatabase(await _postgres.NewDatabaseAsync(), SecretSet.Empty);
         await database.MigrateAsync();
@@ -171,7 +175,7 @@ public sealed class AgentStagesTests : IClassFixture<PostgresFixture>, IDisposab
         var ticket = Assert.IsType<ParsedIssue.Ticket>(IssueParser.ParseProjectItem(item.Content.Title, TicketBody())).Value;
         var creation = new JobCreation(git, database, status, _paths, NullLogger<JobCreation>.Instance);
         var created = Assert.IsType<JobCreationOutcome.Created>(
-            await creation.RunAsync(new JobRequest(ticket, T1Url, TicketBody(), SpecUrl, "The spec", "The spec body.\n", [])));
+            await creation.RunAsync(new JobRequest(ticket, T1Url, TicketBody(), SpecUrl, "The spec", specBody, [])));
         Assert.Equal(JobStage.Build, created.Job.Stage);
 
         var scenario = Path.Combine(_root, "scenario.json");
@@ -192,9 +196,10 @@ public sealed class AgentStagesTests : IClassFixture<PostgresFixture>, IDisposab
         }, NullLogger<AgentLauncher>.Instance);
 
         var pause = new FakePause();
-        var delivery = new FakeDelivery(() => database);
-        var stages = new AgentStages(launcher, database, status, config, _paths, pause, delivery, NullLogger<AgentStages>.Instance);
-        return new Bed(stages, database, created.Job, watcher, pause, delivery);
+        var fakeDelivery = new FakeDelivery(() => database);
+        var stages = new AgentStages(launcher, database, status, config, _paths, pause, delivery?.Invoke(git, database, status) ?? fakeDelivery,
+            NullLogger<AgentStages>.Instance);
+        return new Bed(stages, database, created.Job, watcher, pause, fakeDelivery, status, git);
     }
 
     private sealed class NoSecrets : IRefreshingSecretMasker
@@ -534,6 +539,129 @@ public sealed class AgentStagesTests : IClassFixture<PostgresFixture>, IDisposab
         // What the loop gets of a run holds no reply text to route on: only how the run ended.
         Assert.DoesNotContain(typeof(RecordedRun).GetProperties().Concat(typeof(AgentRunOutcome).GetProperties()),
             p => p.Name is "Result" or "Reply" or "Text");
+    }
+
+    // --- ticket 25: the job result ----------------------------------------------------------------
+
+    private static string BuildMd(int passed, string round = "") =>
+        $"\n# Build\n{round}\n## Test counts\n| | Passed | Failed | Skipped |\n|---|---|---|---|\n| Before | 10 | 0 | 1 |\n| After | {passed} | 0 | 1 |\n";
+
+    [Fact]
+    public async Task End_to_end_every_part_of_the_job_result_is_stored_for_a_finished_job()
+    {
+        // Build, a CHANGES round, a rework, a PASS round, APPROVE, then the real draft PR delivery, then the PR merged.
+        const string spec = "```yaml\nchild_specs:\n  - T1\nsources:\n  - ADO #1084 (scope): Hide the server version\n" +
+                            "  - ADO #1086 (scope): Remove the header\n  - ADO #1090 (context): Security audit\n```\n";
+        var gitHub = new FakeGitHubPullRequests();
+        var azureDevOps = new FakeAzureDevOps();
+        var bed = await NewBedAsync(
+            [Builder(rest: BuildMd(12)), Review("security", "CHANGES"), Review("code", "PASS"),
+             // The rework appends its round to build.md (builder.md, Rework rounds).
+             Builder(rest: BuildMd(12) + BuildMd(13, "\n## Round 1\n\n| Finding | Answer |\n|---|---|\n| security 1 | fixed |\n")),
+             Review("security", "PASS"), Review("code", "PASS"),
+             Approver("APPROVE", "- Every Done when line has its proof (build.md, Proof).\n- Diff: 1 file, all in touches\n")],
+            specBody: spec,
+            delivery: (git, database, status) => new PullRequestDelivery(git, gitHub, azureDevOps, database, status, _paths, new NoSecrets(),
+                NullLogger<PullRequestDelivery>.Instance));
+
+        var result = await bed.Stages.RunAsync(bed.Job.Id);
+        Assert.Equal((StagesStop.Pr, JobStage.Pr), (result.Stop, result.Job.Stage));
+        // Waiting for its PR: no outcome yet.
+        Assert.Null(result.Job.Outcome);
+
+        // The poller finds the PR merged (ticket 27): its state is stored with the transition to done.
+        gitHub.States[("owner/repo", 17)] = new PullRequestStatus(PullRequestState.Merged, "4f2a9c1e5b7d3f0a8c6e4b2d0f9a7c5e3b1d9f7a");
+        PullRequestRecord pr;
+        await using (var db = bed.Database.CreateContext())
+            pr = await db.PullRequests.AsNoTracking().SingleAsync();
+        var state = await JobResults.ReadPullRequestAsync(pr, bed.Job.CodeRepository, gitHub, azureDevOps);
+        await bed.Status.TransitionAsync(new JobTransition { JobId = bed.Job.Id, To = JobStage.Done },
+            (db, ct) => JobResults.StorePullRequestAsync(db, pr.Url, state, ct));
+
+        await using var read = bed.Database.CreateContext();
+        var job = await read.Jobs.AsNoTracking().SingleAsync();
+        var worktreeHead = Git(job.Worktree, "rev-parse", "HEAD");
+        // Diff and diff stat, commits of the branch.
+        Assert.False(string.IsNullOrEmpty(job.Diff));
+        Assert.False(string.IsNullOrEmpty(job.DiffStat));
+        Assert.Equal(2, job.Commits.Count);
+        Assert.Equal(worktreeHead, job.Commits[0].Sha);
+        // Test counts, Before and After, of the build and of round 1.
+        Assert.Equal([(0, 10, 12), (1, 10, 13)], job.TestCounts.Select(c => (c.Round, c.BeforePassed!.Value, c.AfterPassed!.Value)));
+        // Review rounds: each reviewer's verdict, and the number of rework rounds.
+        var rounds = await read.ReviewRounds.AsNoTracking().OrderBy(r => r.Number).ToListAsync();
+        Assert.Equal([Verdict.Changes, Verdict.Pass], rounds.Select(r => r.Verdicts.Single(v => v.Reviewer == "security").Verdict));
+        Assert.Equal(1, job.ReworkRounds);
+        // Approver decision.
+        Assert.Equal(("APPROVE", "Every Done when line has its proof (build.md, Proof)."), (job.Decision, job.DecisionReason));
+        // Outcome and reason.
+        Assert.Equal((JobOutcome.Done, (string?)null), (job.Outcome, job.Reason));
+        // PR state and merge commit.
+        pr = await read.PullRequests.AsNoTracking().SingleAsync();
+        Assert.Equal((PullRequestState.Merged, "4f2a9c1e5b7d3f0a8c6e4b2d0f9a7c5e3b1d9f7a"), (pr.State, pr.MergeCommit));
+        // Work items: every (scope) one, none of the (context) ones.
+        var items = await read.JobWorkItems.AsNoTracking().OrderBy(w => w.ItemId).ToListAsync();
+        Assert.Equal(["1084", "1086"], items.Select(w => w.ItemId));
+    }
+
+    [Fact]
+    public async Task A_blocked_job_stores_its_outcome_and_reason_and_has_no_test_counts_decision_or_PR()
+    {
+        var bed = await NewBedAsync([Builder("STATUS: BLOCKED", "\n# Build\n\n- Pass: 2 — Plan\n- Reason: the ticket names no port\n")]);
+
+        var result = await bed.Stages.RunAsync(bed.Job.Id);
+
+        var job = result.Job;
+        Assert.Equal((JobOutcome.Blocked, "2 — Plan: the ticket names no port"), (job.Outcome, job.Reason));
+        // Missing optional parts are absent, not errors.
+        Assert.Empty(job.TestCounts);
+        Assert.Null(job.Decision);
+        Assert.Null(job.Diff);
+        Assert.Empty(job.Commits);
+        Assert.Equal(0, job.ReworkRounds);
+        await using (var db = bed.Database.CreateContext())
+        {
+            Assert.Empty(await db.PullRequests.ToListAsync());
+            Assert.Empty(await db.JobWorkItems.ToListAsync());
+        }
+
+        // Cancelled by a human (ticket 29): the last final transition gives the outcome.
+        await bed.Status.TransitionAsync(new JobTransition { JobId = bed.Job.Id, To = JobStage.Cancelled, Kind = JobEventKind.HumanAction, Who = "someone" });
+        await using var read = bed.Database.CreateContext();
+        Assert.Equal(JobOutcome.Cancelled, (await read.Jobs.AsNoTracking().SingleAsync()).Outcome);
+    }
+
+    [Fact]
+    public async Task An_escalated_job_stores_the_decision_ESCALATE_with_its_first_reason_and_the_outcome_needs_human()
+    {
+        var bed = await NewBedAsync([Builder(rest: BuildMd(11)), Review("security", "PASS"), Review("code", "PASS"),
+            Approver("ESCALATE", "- A public contract changed: src/Api.cs (build.md, Proof).\n- Diff: 2 files\n")]);
+
+        var result = await bed.Stages.RunAsync(bed.Job.Id);
+
+        var job = result.Job;
+        Assert.Equal(("ESCALATE", "A public contract changed: src/Api.cs (build.md, Proof)."), (job.Decision, job.DecisionReason));
+        Assert.Equal((JobOutcome.NeedsHuman, "A public contract changed: src/Api.cs (build.md, Proof)."), (job.Outcome, job.Reason));
+        Assert.Equal(11, Assert.Single(job.TestCounts).AfterPassed);
+    }
+
+    [Fact]
+    public async Task Each_rework_round_is_counted_and_a_job_sent_back_to_work_has_no_outcome()
+    {
+        var bed = await NewBedAsync([Builder(), Review("security", "CHANGES"), Review("code", "PASS"), Builder(),
+            Review("security", "CHANGES"), Review("code", "PASS"), Builder(), Review("security", "CHANGES"), Review("code", "PASS")]);
+
+        var result = await bed.Stages.RunAsync(bed.Job.Id);
+
+        // Two rework rounds (the limit), then needs-human with its reason.
+        Assert.Equal((JobStage.NeedsHuman, 2, JobOutcome.NeedsHuman), (result.Job.Stage, result.Job.ReworkRounds, result.Job.Outcome));
+        Assert.Equal("still CHANGES after 2 rework rounds", result.Job.Reason);
+
+        // A human rework (ticket 29) sends it back to work: counted, and no outcome while it runs.
+        await bed.Status.TransitionAsync(new JobTransition { JobId = bed.Job.Id, To = JobStage.Rework, Kind = JobEventKind.HumanAction, Who = "someone" });
+        await using var db = bed.Database.CreateContext();
+        var job = await db.Jobs.AsNoTracking().SingleAsync();
+        Assert.Equal((3, (JobOutcome?)null), (job.ReworkRounds, job.Outcome));
     }
 
     private static string Git(string folder, params string[] arguments)

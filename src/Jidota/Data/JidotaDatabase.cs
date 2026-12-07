@@ -151,6 +151,11 @@ internal sealed class JidotaDatabase(string connectionString, ISecretMasker mask
             if (transition.Round is { } round)
                 job.Round = round;
             job.Reason = transition.Reason;
+            // The job result (ticket 25): the outcome of a final transition, with its reason above; a job sent back to
+            // work has none until it ends again. Each rework round counts, a human rework included.
+            job.Outcome = OutcomeOf(transition.To);
+            if (transition.To == JobStage.Rework)
+                job.ReworkRounds++;
             // A transition with no Status to write keeps one still pending from an earlier failed write.
             if (transition.StatusToWrite is { } status)
                 job.PendingStatus = status;
@@ -164,6 +169,19 @@ internal sealed class JidotaDatabase(string connectionString, ISecretMasker mask
         }, cancellationToken);
         return written!;
     }
+
+    /// <summary>
+    /// The outcome of a job at <paramref name="stage"/> (ticket 25): done, needs-human, blocked and cancelled are the
+    /// final transitions; any other stage means the job runs or waits for its PR, and has none.
+    /// </summary>
+    public static JobOutcome? OutcomeOf(JobStage stage) => stage switch
+    {
+        JobStage.Done => JobOutcome.Done,
+        JobStage.NeedsHuman => JobOutcome.NeedsHuman,
+        JobStage.Blocked => JobOutcome.Blocked,
+        JobStage.Cancelled => JobOutcome.Cancelled,
+        _ => null,
+    };
 }
 
 /// <summary>What a transition changes on its job, and the event that records it.</summary>

@@ -41,75 +41,6 @@ public sealed class PrDeliveryTests : IClassFixture<PostgresFixture>, IDisposabl
 
     // --- fakes ----------------------------------------------------------------------------------
 
-    /// <summary>The PR calls of <c>gh</c>, in memory; the Project calls are FakeProject's.</summary>
-    private sealed class FakeGitHubPullRequests : IGitHubHost
-    {
-        public List<(string Repo, string Base, string Head, string Subject, string Body)> Created { get; } = [];
-        public List<(string Repo, int Number, string Subject, string Body)> Updated { get; } = [];
-        private readonly Dictionary<string, PullRequestRef> _open = [];
-
-        public Task<PullRequestRef?> FindOpenPullRequestAsync(string repository, string branch, CancellationToken cancellationToken = default) =>
-            Task.FromResult(_open.GetValueOrDefault($"{repository}:{branch}"));
-
-        public Task<PullRequestRef> CreateDraftPullRequestAsync(string repository, string startBranch, string branch, string subject, string body,
-            CancellationToken cancellationToken = default)
-        {
-            Created.Add((repository, startBranch, branch, subject, body));
-            var pr = new PullRequestRef(17, $"https://github.com/{repository}/pull/17");
-            _open[$"{repository}:{branch}"] = pr;
-            return Task.FromResult(pr);
-        }
-
-        public Task UpdatePullRequestAsync(string repository, int number, string subject, string body, CancellationToken cancellationToken = default)
-        {
-            Updated.Add((repository, number, subject, body));
-            return Task.CompletedTask;
-        }
-
-        public Task<string> ProjectIdAsync(GitHubProject project, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task<ProjectStatusField?> StatusFieldAsync(GitHubProject project, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task<IReadOnlyList<SingleSelectOption>> SingleSelectOptionsAsync(string fieldId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task UpdateSingleSelectOptionsAsync(string fieldId, IReadOnlyList<SingleSelectOption> options, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task<IReadOnlyList<ProjectItem>> ItemsAsync(GitHubProject project, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task WriteStatusAsync(string projectId, string itemId, string fieldId, string optionId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task<GitHubIssue> IssueAsync(string repository, int number, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task<IReadOnlyList<GitHubIssue>> SubIssuesAsync(string repository, int number, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task<PullRequestStatus> PullRequestStatusAsync(string repository, int number, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task ClosePullRequestAsync(string repository, int number, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-    }
-
-    private sealed class FakeAzureDevOps : IAzureDevOpsHost
-    {
-        public List<(string Subject, string Body, string JobFolder)> Created { get; } = [];
-        public List<(int Number, IReadOnlyList<int> Ids)> Linked { get; } = [];
-        public bool FailLink { get; set; }
-
-        public string PullRequestUrl(RemoteRepository repository, int number) =>
-            $"https://dev.azure.com/{repository.Owner}/{repository.Project}/_git/{repository.Name}/pullrequest/{number}";
-
-        public Task<PullRequestRef?> FindOpenPullRequestAsync(RemoteRepository repository, string branch, CancellationToken cancellationToken = default) =>
-            Task.FromResult<PullRequestRef?>(null);
-
-        public Task<PullRequestRef> CreateDraftPullRequestAsync(RemoteRepository repository, string startBranch, string branch, string subject, string body,
-            string jobFolder, CancellationToken cancellationToken = default)
-        {
-            Created.Add((subject, body, jobFolder));
-            return Task.FromResult(new PullRequestRef(23, PullRequestUrl(repository, 23)));
-        }
-
-        public Task LinkWorkItemsAsync(RemoteRepository repository, int number, IReadOnlyList<int> workItemIds, CancellationToken cancellationToken = default)
-        {
-            if (FailLink)
-                throw new CliFailureException(new CliFailure(CliFailureKind.Failed, "TF401019: the work item 1084 does not exist"));
-            Linked.Add((number, workItemIds));
-            return Task.CompletedTask;
-        }
-
-        public Task UpdatePullRequestAsync(RemoteRepository repository, int number, string subject, string body, string jobFolder, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task<PullRequestStatus> PullRequestStatusAsync(RemoteRepository repository, int number, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task ClosePullRequestAsync(RemoteRepository repository, int number, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-    }
-
     private sealed class RecordingRunner(IProcessRunner inner, List<ProcessRequest> requests) : IProcessRunner
     {
         public Task<ProcessResult> RunAsync(ProcessRequest request, CancellationToken cancellationToken = default)
@@ -338,6 +269,113 @@ public sealed class PrDeliveryTests : IClassFixture<PostgresFixture>, IDisposabl
         var job = await JobAsync(bed);
         Assert.Equal((JobStage.NeedsHuman, "draft PR failed: TF401019: the work item 1084 does not exist"), (job.Stage, job.Reason));
         Assert.Single(await PullRequestsAsync(bed));
+    }
+
+    // --- ticket 25: the job result ----------------------------------------------------------------
+
+    [Fact]
+    public async Task After_delivery_the_job_row_holds_the_diff_the_diff_stat_and_the_commits_of_the_branch()
+    {
+        var bed = await NewBedAsync();
+        Assert.Null((await JobAsync(bed)).Diff);
+
+        await bed.Delivery.DeliverAsync(bed.Job.Id, escalated: false);
+
+        var job = await JobAsync(bed);
+        Assert.Equal(Git(bed.Job.Worktree, "diff", "origin/main...factory/" + bed.Job.Id) + "\n", job.Diff);
+        Assert.Contains("+the feature", job.Diff);
+        Assert.Contains("feature.txt | 1 +", job.DiffStat);
+        var commit = Assert.Single(job.Commits);
+        Assert.Equal((Git(bed.Job.Worktree, "rev-parse", "HEAD"), "T1 - Add the first feature (#41)"), (commit.Sha, commit.Subject));
+    }
+
+    [Fact]
+    public async Task A_second_delivery_replaces_the_diff_and_the_commits_with_those_of_the_branch_as_it_now_is()
+    {
+        var bed = await NewBedAsync();
+        await bed.Delivery.DeliverAsync(bed.Job.Id, escalated: false);
+        File.AppendAllText(Path.Combine(bed.Job.Worktree, "feature.txt"), "round 1\n");
+        Git(bed.Job.Worktree, "-c", "user.email=test@example.com", "-c", "user.name=Test", "commit", "-q", "-am", "T1 - Add the first feature (#41) - round 1");
+
+        await bed.Delivery.DeliverAsync(bed.Job.Id, escalated: false);
+
+        var job = await JobAsync(bed);
+        Assert.Contains("+round 1", job.Diff);
+        Assert.Equal(["T1 - Add the first feature (#41) - round 1", "T1 - Add the first feature (#41)"], job.Commits.Select(c => c.Subject));
+    }
+
+    [Fact]
+    public async Task A_delivery_whose_push_is_rejected_still_records_the_diff_and_the_commits()
+    {
+        var bed = await NewBedAsync();
+        var hook = Path.Combine(bed.Origin, "hooks", "pre-receive");
+        File.WriteAllText(hook, "#!/bin/sh\nexit 1\n");
+        if (!OperatingSystem.IsWindows())
+            File.SetUnixFileMode(hook, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+
+        await bed.Delivery.DeliverAsync(bed.Job.Id, escalated: false);
+
+        var job = await JobAsync(bed);
+        Assert.Equal(JobStage.NeedsHuman, job.Stage);
+        Assert.Contains("+the feature", job.Diff);
+        Assert.Single(job.Commits);
+        // No PR: absent, not an error.
+        Assert.Empty(await PullRequestsAsync(bed));
+    }
+
+    [Fact]
+    public async Task A_merged_PR_on_the_fake_GitHub_host_stores_its_state_and_merge_commit_with_the_transition_to_done()
+    {
+        var bed = await NewBedAsync();
+        await bed.Delivery.DeliverAsync(bed.Job.Id, escalated: false);
+        const string mergeCommit = "4f2a9c1e5b7d3f0a8c6e4b2d0f9a7c5e3b1d9f7a";
+        _gitHub.States[("owner/repo", 17)] = new PullRequestStatus(PullRequestState.Merged, mergeCommit);
+
+        // What the poller does for a job at pr (ticket 27): read the state, store it with the transition it calls for.
+        var pr = Assert.Single(await PullRequestsAsync(bed));
+        var state = await JobResults.ReadPullRequestAsync(pr, bed.Job.CodeRepository, _gitHub, _azureDevOps);
+        await bed.Status.TransitionAsync(new JobTransition { JobId = bed.Job.Id, To = JobStage.Done },
+            (db, ct) => JobResults.StorePullRequestAsync(db, pr.Url, state, ct));
+
+        pr = Assert.Single(await PullRequestsAsync(bed));
+        Assert.Equal((PullRequestState.Merged, mergeCommit), (pr.State, pr.MergeCommit));
+        var job = await JobAsync(bed);
+        Assert.Equal((JobStage.Done, JobOutcome.Done), (job.Stage, job.Outcome));
+        // The merged PR stored with the transition is what lets the Status Done be written (Invariant 1).
+        Assert.Equal(ProjectStatus.Done, _project.StatusOf(T1Url));
+    }
+
+    [Fact]
+    public async Task A_completed_PR_on_the_fake_Azure_DevOps_host_stores_its_last_merge_commit()
+    {
+        var bed = await NewBedAsync("dev.azure.com/org/proj/_git/repo");
+        await bed.Delivery.DeliverAsync(bed.Job.Id, escalated: false);
+        _azureDevOps.States[23] = new PullRequestStatus(PullRequestState.Merged, "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678");
+
+        var pr = Assert.Single(await PullRequestsAsync(bed));
+        var state = await JobResults.ReadPullRequestAsync(pr, bed.Job.CodeRepository, _gitHub, _azureDevOps);
+        await bed.Database.InTransactionAsync((db, ct) => JobResults.StorePullRequestAsync(db, pr.Url, state, ct));
+
+        pr = Assert.Single(await PullRequestsAsync(bed));
+        Assert.Equal((PullRequestState.Merged, "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678"), (pr.State, pr.MergeCommit));
+    }
+
+    [Fact]
+    public async Task A_PR_closed_without_merge_is_stored_closed_with_no_merge_commit()
+    {
+        var bed = await NewBedAsync();
+        await bed.Delivery.DeliverAsync(bed.Job.Id, escalated: false);
+        _gitHub.States[("owner/repo", 17)] = new PullRequestStatus(PullRequestState.Closed, null);
+
+        var pr = Assert.Single(await PullRequestsAsync(bed));
+        var state = await JobResults.ReadPullRequestAsync(pr, bed.Job.CodeRepository, _gitHub, _azureDevOps);
+        await bed.Status.TransitionAsync(new JobTransition { JobId = bed.Job.Id, To = JobStage.NeedsHuman, Reason = "PR closed without merge" },
+            (db, ct) => JobResults.StorePullRequestAsync(db, pr.Url, state, ct));
+
+        pr = Assert.Single(await PullRequestsAsync(bed));
+        Assert.Equal((PullRequestState.Closed, (string?)null), (pr.State, pr.MergeCommit));
+        var job = await JobAsync(bed);
+        Assert.Equal((JobOutcome.NeedsHuman, "PR closed without merge"), (job.Outcome, job.Reason));
     }
 
     private static string Git(string folder, params string[] arguments)

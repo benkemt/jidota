@@ -199,9 +199,12 @@ internal sealed class PullRequestDelivery(
         // rather than an error, so the job never waits at pr with no PR.
         if ((await git.UncommittedChangesAsync(jobId, cancellationToken).ConfigureAwait(false)).Count > 0)
         {
-            await NeedsHumanAsync(job, DirtyWorktree(job.Worktree), pullRequest: null, cancellationToken).ConfigureAwait(false);
+            await NeedsHumanAsync(job, DirtyWorktree(job.Worktree), pullRequest: null, changes: null, cancellationToken).ConfigureAwait(false);
             return;
         }
+
+        // What the job delivers (ticket 25), read before the push: stored with whatever ends this delivery.
+        var changes = await ChangesAsync(job, cancellationToken).ConfigureAwait(false);
 
         var jobFolder = JobFiles.JobFolder(paths, jobId);
         var body = PullRequestDescription.Build(new PullRequestDescriptionInput(job, repository.Kind, escalated,
@@ -249,12 +252,12 @@ internal sealed class PullRequestDelivery(
         catch (CliFailureException e)
         {
             // A PR already opened when a later call failed (the work item link) is kept with the job.
-            await NeedsHumanAsync(job, Failed(e.Failure.Message), pullRequest, cancellationToken).ConfigureAwait(false);
+            await NeedsHumanAsync(job, Failed(e.Failure.Message), pullRequest, changes, cancellationToken).ConfigureAwait(false);
             return;
         }
 
         var host = repository.Kind == HostKind.GitHub ? PullRequestHost.GitHub : PullRequestHost.AzureDevOps;
-        Func<JidotaDbContext, CancellationToken, Task> store = (db, ct) => StoreAsync(db, jobId, host, pullRequest, ct);
+        Func<JidotaDbContext, CancellationToken, Task> store = (db, ct) => StoreAsync(db, jobId, host, pullRequest, changes, ct);
         // Escalated: the job stays where the loop has it, which then sends it to a human (ticket 23). Otherwise it is
         // at pr, with the PR stored in the same transaction (§5 Integrity); already at pr, only the PR is stored.
         if (escalated || job.Stage == JobStage.Pr)
@@ -270,24 +273,49 @@ internal sealed class PullRequestDelivery(
             : [.. scopeItems.Where(w => w.Tracker == Tracker.AzureDevOps)
                 .Select(w => int.TryParse(w.ItemId, out var id) ? id : 0).Where(id => id > 0).Distinct()];
 
-    private async Task NeedsHumanAsync(Job job, string reason, PullRequestRef? pullRequest, CancellationToken cancellationToken)
+    private async Task NeedsHumanAsync(Job job, string reason, PullRequestRef? pullRequest, JobChanges? changes, CancellationToken cancellationToken)
     {
         var host = RemoteRepository.Parse(job.CodeRepository)!.Kind == HostKind.GitHub ? PullRequestHost.GitHub : PullRequestHost.AzureDevOps;
         await status.TransitionAsync(new JobTransition { JobId = job.Id, To = JobStage.NeedsHuman, Reason = reason },
-            pullRequest is null ? null : (db, ct) => StoreAsync(db, job.Id, host, pullRequest, ct),
+            (db, ct) => StoreAsync(db, job.Id, host, pullRequest, changes, ct),
             cancellationToken).ConfigureAwait(false);
         logger.LogWarning("Job {job} → needs-human: {reason}", job.Id, reason);
     }
 
-    /// <summary>The PR in <c>pull_requests</c>: one row per PR (its URL), open.</summary>
-    private static async Task StoreAsync(JidotaDbContext db, string jobId, PullRequestHost host, PullRequestRef pullRequest, CancellationToken cancellationToken)
+    /// <summary>
+    /// The PR in <c>pull_requests</c>: one row per PR (its URL), open; and the diff and commits of the delivery (ticket 25).
+    /// Either may be absent: a delivery that failed before its PR, or whose changes could not be read.
+    /// </summary>
+    private static async Task StoreAsync(JidotaDbContext db, string jobId, PullRequestHost host, PullRequestRef? pullRequest, JobChanges? changes,
+        CancellationToken cancellationToken)
     {
+        if (changes is not null)
+            await JobResults.StoreChangesAsync(db, jobId, changes, cancellationToken).ConfigureAwait(false);
+        if (pullRequest is null)
+            return;
         var row = await db.PullRequests.SingleOrDefaultAsync(p => p.Url == pullRequest.Url, cancellationToken).ConfigureAwait(false);
         if (row is null)
             db.PullRequests.Add(new PullRequestRecord { JobId = jobId, Host = host, Number = pullRequest.Number, Url = pullRequest.Url });
         else
             row.State = PullRequestState.Open;
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Diff, diff stat and commits of the job branch (ticket 08). A git read that fails leaves them absent, as stored at the
+    /// last delivery, rather than holding the PR back: the result is a record, the PR is the delivery.
+    /// </summary>
+    private async Task<JobChanges?> ChangesAsync(Job job, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await git.ChangesAsync(job.StartBranch, job.Id, cancellationToken).ConfigureAwait(false);
+        }
+        catch (GitCommandException e)
+        {
+            logger.LogWarning("Job {job}: diff and commits not recorded: {message}", job.Id, e.Message);
+            return null;
+        }
     }
 
     private static string ReadIfExists(string path) => File.Exists(path) ? File.ReadAllText(path) : "";

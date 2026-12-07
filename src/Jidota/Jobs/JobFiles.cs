@@ -259,7 +259,10 @@ internal static partial class JobFiles
     }
 
     /// <summary>The reason of an <c>ESCALATE</c>, one line: the first <c>- </c> line of <c>decision.md</c>, or <c>null</c>.</summary>
-    public static string? EscalateReason(string decisionMd) =>
+    public static string? EscalateReason(string decisionMd) => FirstReason(decisionMd);
+
+    /// <summary>The first reason of <c>decision.md</c>, APPROVE or ESCALATE (approver.md): its first <c>- </c> line, or <c>null</c>.</summary>
+    public static string? FirstReason(string decisionMd) =>
         Lines(decisionMd).FirstOrDefault(l => l.StartsWith("- ", StringComparison.Ordinal))?[2..].Trim() is { Length: > 0 } reason ? reason : null;
 
     private static string[] Lines(string text) =>

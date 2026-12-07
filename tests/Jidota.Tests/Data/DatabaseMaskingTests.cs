@@ -89,4 +89,35 @@ public sealed class DatabaseMaskingTests(PostgresFixture postgres) : IClassFixtu
         Assert.Equal(JobId, (await check.Jobs.SingleAsync()).Id);
         Assert.Equal(runId, (await check.RunLines.SingleAsync()).RunId);
     }
+
+    // Ticket 25: every part of the job result goes through the same masking.
+    [Fact]
+    public async Task The_job_result_diff_stat_commits_decision_work_items_and_merge_commit_are_stored_masked()
+    {
+        var database = await MigratedAsync();
+        await database.InTransactionAsync(async (db, ct) =>
+        {
+            db.Jobs.Add(NewJob());
+            db.PullRequests.Add(new PullRequestRecord { JobId = JobId, Number = 17, Url = "https://github.com/owner/repo/pull/17" });
+            await db.SaveChangesAsync(ct);
+            await Jidota.Jobs.JobResults.StoreChangesAsync(db, JobId, new Jidota.Hosts.JobChanges($"+KEY={Secret}", $" {Secret}.json | 1 +",
+                [new Jidota.Hosts.JobCommit("def456", $"round 1 {Secret}")]), ct);
+            await Jidota.Jobs.JobResults.StoreDecisionAsync(db, JobId, Jidota.Jobs.ApproverDecision.Escalate, $"ESCALATE\n\n- {Secret} leaked\n", ct);
+            db.JobWorkItems.AddRange(Jidota.Jobs.JobResults.WorkItems(JobId, "The spec",
+                $"```yaml\nchild_specs:\n  - T1\nsources:\n  - ADO #1084 (scope): Rotate {Secret}\n```\n"));
+            await Jidota.Jobs.JobResults.StorePullRequestAsync(db, "https://github.com/owner/repo/pull/17",
+                new Jidota.Hosts.PullRequestStatus(Jidota.Hosts.PullRequestState.Merged, Secret), ct);
+        });
+
+        await using var check = database.CreateContext();
+        var stored = new List<string>();
+        stored.AddRange(await TextOfAsync(check, "SELECT diff || ' ' || diff_stat || ' ' || commits::text || ' ' || decision_reason AS \"Value\" FROM jobs"));
+        stored.AddRange(await TextOfAsync(check, "SELECT title AS \"Value\" FROM job_work_items"));
+        stored.AddRange(await TextOfAsync(check, "SELECT merge_commit AS \"Value\" FROM pull_requests"));
+
+        Assert.Equal(3, stored.Count);
+        Assert.All(stored, text => Assert.DoesNotContain(Secret, text));
+        Assert.Contains(stored, t => t.Contains("+KEY=***  ***.json | 1 +", StringComparison.Ordinal) && t.Contains("round 1 ***") && t.EndsWith("*** leaked"));
+        Assert.Contains("Rotate ***", stored);
+    }
 }

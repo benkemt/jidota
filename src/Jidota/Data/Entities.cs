@@ -70,6 +70,9 @@ internal sealed class Job
     /// <summary><c>git diff origin/&lt;start_branch&gt;...factory/&lt;job-id&gt;</c> at the last delivery (ticket 25).</summary>
     public string? Diff { get; set; }
 
+    /// <summary><c>git diff --stat</c> of the same range as <see cref="Diff"/>, at the last delivery (ticket 25).</summary>
+    public string? DiffStat { get; set; }
+
     /// <summary>Commits of the job branch at the last delivery (ticket 25), in a <c>jsonb</c> column.</summary>
     public List<JobCommitEntry> Commits { get; set; } = [];
 
@@ -79,7 +82,23 @@ internal sealed class Job
     /// </summary>
     public List<TestCountsEntry> TestCounts { get; set; } = [];
 
-    /// <summary>How the job ended (ticket 25); absent while it is open.</summary>
+    /// <summary>
+    /// Rework rounds run by the job (ticket 25): + 1 at each transition to <c>rework</c>, a human rework included.
+    /// Not reset by a human rework, unlike the rounds the round rules count against the limit (ticket 20).
+    /// </summary>
+    public int ReworkRounds { get; set; }
+
+    /// <summary>First line of <c>decision.md</c> at the last approve (ticket 25): <c>APPROVE</c> or <c>ESCALATE</c>; absent before.</summary>
+    public string? Decision { get; set; }
+
+    /// <summary>First reason of <c>decision.md</c> (its first <c>- </c> line) at the last approve (ticket 25).</summary>
+    public string? DecisionReason { get; set; }
+
+    /// <summary>
+    /// How the job ended (ticket 25), set by its last final transition (done, needs-human, blocked, cancelled) with
+    /// <see cref="Reason"/>; absent while it runs or waits for its PR: a human action that sends it back to work
+    /// clears it.
+    /// </summary>
     public JobOutcome? Outcome { get; set; }
 
     public DateTimeOffset CreatedAt { get; set; }

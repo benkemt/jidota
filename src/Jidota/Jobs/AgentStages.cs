@@ -123,17 +123,21 @@ internal sealed class AgentStages(
                 return await StopAsync(job.Id, stop, run.Reason, cancellationToken).ConfigureAwait(false);
 
             var build = JobFiles.ReadBuild(jobFolder);
-            switch (build)
+            if (build is BuildStatus.Done or BuildStatus.Blocked)
             {
-                case BuildStatus.Done:
-                    await TransitionAsync(job.Id, JobStage.Review, round: nextRound, reason: null, cancellationToken).ConfigureAwait(false);
+                var buildMd = await File.ReadAllTextAsync(Path.Combine(jobFolder, JobFiles.BuildFile), cancellationToken).ConfigureAwait(false);
+                // The test counts of the build and of every round so far (ticket 25), committed with the transition.
+                Func<JidotaDbContext, CancellationToken, Task> testCounts = (db, ct) => JobResults.StoreTestCountsAsync(db, job.Id, buildMd, ct);
+                if (build == BuildStatus.Done)
+                {
+                    await TransitionAsync(job.Id, JobStage.Review, round: nextRound, reason: null, cancellationToken, testCounts).ConfigureAwait(false);
                     return null;
+                }
 
-                case BuildStatus.Blocked:
-                    // "<pass>: <reason>", one line, from build.md (ticket 19).
-                    var blocked = JobFiles.BlockedReason(await File.ReadAllTextAsync(Path.Combine(jobFolder, JobFiles.BuildFile), cancellationToken).ConfigureAwait(false));
-                    await TransitionAsync(job.Id, JobStage.Blocked, round: null, blocked, cancellationToken).ConfigureAwait(false);
-                    return StagesStop.Blocked;
+                // "<pass>: <reason>", one line, from build.md (ticket 19).
+                await TransitionAsync(job.Id, JobStage.Blocked, round: null, JobFiles.BlockedReason(buildMd), cancellationToken, testCounts)
+                    .ConfigureAwait(false);
+                return StagesStop.Blocked;
             }
 
             // Missing or malformed: sent back once, the second time needs-human (ticket 20).
@@ -177,15 +181,15 @@ internal sealed class AgentStages(
             switch (outcome.Next)
             {
                 case RoundNext.Approve:
-                    await TransitionAsync(job.Id, JobStage.Approve, round: null, reason: null, cancellationToken, outcome).ConfigureAwait(false);
+                    await TransitionAsync(job.Id, JobStage.Approve, round: null, reason: null, cancellationToken, StoreRound(job.Id, outcome)).ConfigureAwait(false);
                     return null;
 
                 case RoundNext.Rework:
-                    await TransitionAsync(job.Id, JobStage.Rework, round: null, reason: null, cancellationToken, outcome).ConfigureAwait(false);
+                    await TransitionAsync(job.Id, JobStage.Rework, round: null, reason: null, cancellationToken, StoreRound(job.Id, outcome)).ConfigureAwait(false);
                     return null;
 
                 case RoundNext.NeedsHuman:
-                    await TransitionAsync(job.Id, JobStage.NeedsHuman, round: null, outcome.Reason, cancellationToken, outcome).ConfigureAwait(false);
+                    await TransitionAsync(job.Id, JobStage.NeedsHuman, round: null, outcome.Reason, cancellationToken, StoreRound(job.Id, outcome)).ConfigureAwait(false);
                     return StagesStop.NeedsHuman;
             }
 
@@ -220,16 +224,21 @@ internal sealed class AgentStages(
                 return await StopAsync(job.Id, stop, run.Reason, cancellationToken).ConfigureAwait(false);
 
             var decision = JobFiles.ReadDecision(jobFolder);
+            var decisionMd = decision is ApproverDecision.Approve or ApproverDecision.Escalate
+                ? await File.ReadAllTextAsync(Path.Combine(jobFolder, JobFiles.DecisionFile), cancellationToken).ConfigureAwait(false)
+                : "";
+            // The approver's decision and its first reason (ticket 25), committed with the transition to pr.
+            Func<JidotaDbContext, CancellationToken, Task> stored = (db, ct) => JobResults.StoreDecisionAsync(db, job.Id, decision, decisionMd, ct);
             switch (decision)
             {
                 case ApproverDecision.Approve:
-                    await TransitionAsync(job.Id, JobStage.Pr, round: null, reason: null, cancellationToken).ConfigureAwait(false);
+                    await TransitionAsync(job.Id, JobStage.Pr, round: null, reason: null, cancellationToken, stored).ConfigureAwait(false);
                     await pullRequest.DeliverAsync(job.Id, escalated: false, cancellationToken).ConfigureAwait(false);
                     return StagesStop.Pr;
 
                 case ApproverDecision.Escalate:
-                    var reason = JobFiles.EscalateReason(await File.ReadAllTextAsync(Path.Combine(jobFolder, JobFiles.DecisionFile), cancellationToken).ConfigureAwait(false));
-                    await TransitionAsync(job.Id, JobStage.Pr, round: null, reason, cancellationToken).ConfigureAwait(false);
+                    var reason = JobFiles.EscalateReason(decisionMd);
+                    await TransitionAsync(job.Id, JobStage.Pr, round: null, reason, cancellationToken, stored).ConfigureAwait(false);
                     await pullRequest.DeliverAsync(job.Id, escalated: true, cancellationToken).ConfigureAwait(false);
                     // A delivery that failed has already sent the job to needs-human with its own reason (ticket 24).
                     if ((await ReadAsync(job.Id, cancellationToken).ConfigureAwait(false)).Stage == JobStage.Pr)
@@ -376,17 +385,20 @@ internal sealed class AgentStages(
     }
 
     /// <summary>
-    /// Commits the transition (with the round's verdicts when given, §5 Integrity), then writes the Status: both
-    /// before the next run starts (Invariant 4).
+    /// Commits the transition (with what <paramref name="alsoInTransaction"/> stores: the round's verdicts, a part of
+    /// the job result; §5 Integrity), then writes the Status: both before the next run starts (Invariant 4).
     /// </summary>
     private async Task TransitionAsync(string jobId, JobStage to, int? round, string? reason, CancellationToken cancellationToken,
-        RoundOutcome? roundOutcome = null)
+        Func<JidotaDbContext, CancellationToken, Task>? alsoInTransaction = null)
     {
         await status.TransitionAsync(new JobTransition { JobId = jobId, To = to, Round = round, Reason = reason },
-            roundOutcome is null ? null : (db, ct) => RoundRules.StoreAsync(db, jobId, roundOutcome, ct),
-            cancellationToken).ConfigureAwait(false);
+            alsoInTransaction, cancellationToken).ConfigureAwait(false);
         logger.LogInformation("Job {job} → {stage}{reason}", jobId, to, reason is null ? "" : ": " + reason);
     }
+
+    /// <summary>The verdicts of a round (ticket 20), stored with the transition it decides.</summary>
+    private static Func<JidotaDbContext, CancellationToken, Task> StoreRound(string jobId, RoundOutcome outcome) =>
+        (db, ct) => RoundRules.StoreAsync(db, jobId, outcome, ct);
 
     private async Task<Job> ReadAsync(string jobId, CancellationToken cancellationToken)
     {

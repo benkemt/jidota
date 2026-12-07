@@ -170,6 +170,67 @@ public sealed class JobCreationTests : IClassFixture<PostgresFixture>, IDisposab
         Assert.Equal(outside, OutsideJidota());
     }
 
+    // --- ticket 25: the work items the job implements -----------------------------------------
+
+    private const string SpecWithSources = """
+        ```yaml
+        child_specs:
+          - T1
+        sources:
+          - ADO #1084 (scope): Hide the server version
+          - ADO #1086 (scope): Remove the X-Powered-By header
+          - ADO #1090 (context): Security audit 2026
+        ```
+
+        The spec body.
+        """;
+
+    private static async Task<List<JobWorkItem>> WorkItemsAsync(JidotaDatabase database)
+    {
+        await using var db = database.CreateContext();
+        return await db.JobWorkItems.AsNoTracking().OrderBy(w => w.ItemId).ToListAsync();
+    }
+
+    [Fact]
+    public async Task A_spec_with_two_ADO_scope_items_and_one_context_item_gives_two_job_work_items_rows()
+    {
+        var (database, creation) = await SetUpAsync();
+
+        var job = Assert.IsType<JobCreationOutcome.Created>(
+            await creation.RunAsync(Request(T1Url) with { SpecBody = SpecWithSources })).Job;
+
+        var items = await WorkItemsAsync(database);
+        Assert.Equal(
+        [
+            (job.Id, Tracker.AzureDevOps, "1084", "Hide the server version"),
+            (job.Id, Tracker.AzureDevOps, "1086", "Remove the X-Powered-By header"),
+        ], items.Select(w => (w.JobId, w.Tracker, w.ItemId, w.Title)));
+        // Only the reference and the title the spec gives: nothing is read from Azure DevOps or GitHub.
+        Assert.DoesNotContain(_runner.Requests, r => r.FileName is "az" or "gh");
+    }
+
+    [Fact]
+    public async Task A_GitHub_issue_scope_item_is_linked_and_a_spec_without_sources_links_none()
+    {
+        var (database, creation) = await SetUpAsync();
+        const string spec = """
+            ```yaml
+            child_specs:
+              - T1
+            sources:
+              - https://github.com/owner/specs/issues/7 (scope): The feature issue
+              - docs/notes.md (scope): a document, not a work item
+            ```
+            """;
+
+        await creation.RunAsync(Request(T1Url) with { SpecBody = spec });
+        await creation.RunAsync(Request(T2Url));
+
+        var item = Assert.Single(await WorkItemsAsync(database));
+        Assert.Equal((Tracker.GitHub, "https://github.com/owner/specs/issues/7", "The feature issue"), (item.Tracker, item.ItemId, item.Title));
+        Assert.Equal("001-t1-add-first-feature", item.JobId);
+    }
+
     [Fact]
     public async Task The_worktree_starts_at_origin_start_branch_after_a_fetch()
     {
