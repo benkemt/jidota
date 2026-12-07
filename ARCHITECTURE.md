@@ -513,10 +513,17 @@ bottleneck is the subscription quota, not the machine.
 - Agents run with the permissions of the generated `--settings` of their repository: the tools
   allowed, the build and test commands, web tools denied. In print mode no one can approve a
   prompt; a denial ends the job in needs-human (§7.1).
-  **Not decided** — where the allowed build and test commands of each repository come from (a
-  section per repository in `config.json`, a file in the code repository, or the tickets' How to
-  check). The content of the generated settings, and so the first jobs of each repository, depend
-  on it.
+  **Decided (2026-12-05)** — the allowed build and test commands of each repository come from a
+  `repos` section of `config.json`, keyed by `<host>/<repo>` (`github.com/<owner>/<name>`,
+  `dev.azure.com/<organisation>/<project>/<name>`), each entry holding its `allowedCommands` in the
+  permission rule syntax (`"dotnet build:*"`, `"dotnet test:*"`). The owner writes it; a file in the
+  code repository was rejected because the repository is untrusted (§3) and must not grant itself
+  permissions, and the tickets' How to check because the file is per repository, not per job. A
+  repository with no entry gets no build or test command: its runs fail on the first denial and go
+  to needs-human, which says what to add. Edits are allowed by `defaultMode: acceptEdits`, not by
+  `Edit` rules: one file serves every job of a repository and a rule cannot name the job folder of
+  one run, while `acceptEdits` accepts edits only in the working directory and the `--add-dir`
+  folders, the worktree and the job folder of that run.
 - Agents run on the owner's machine, filtered by the allowlist but not isolated: a command the
   allowlist accepts can read anything the owner can.
   **Not decided** — a sandbox. The options found in the Claude Code docs (2026-11-28):

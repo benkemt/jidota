@@ -49,6 +49,14 @@ internal sealed record JidotaConfig
     /// </summary>
     public double? QuotaWarningThreshold { get; init; }
 
+    /// <summary>
+    /// Per code repository, keyed <c>&lt;host&gt;/&lt;repo&gt;</c> as <c>github.com/owner/name</c> (any case):
+    /// the build and test commands its agents may run (§9.1, ticket 17). Written by the owner, never
+    /// read from the code repository, which is untrusted (§3) and must not grant itself permissions.
+    /// A repository with no entry gets no build or test command. Absent (not written) until the owner adds one.
+    /// </summary>
+    public IReadOnlyDictionary<string, RepositoryConfig>? Repos { get; init; }
+
     // Computed from the stored minutes: not written to config.json.
     [JsonIgnore]
     public TimeSpan PollInterval => TimeSpan.FromMinutes(PollIntervalMinutes);
@@ -96,6 +104,16 @@ internal sealed record JidotaConfig
         Directory.CreateDirectory(paths.Root);
         File.WriteAllText(paths.ConfigFile, JsonSerializer.Serialize(this, JsonOptions));
     }
+}
+
+/// <summary>The settings of one code repository in <c>config.json</c> (<see cref="JidotaConfig.Repos"/>).</summary>
+internal sealed record RepositoryConfig
+{
+    /// <summary>
+    /// Bash commands in the permission rule syntax of Claude Code, without <c>Bash(…)</c>:
+    /// <c>"dotnet build:*"</c> becomes the allow rule <c>Bash(dotnet build:*)</c>.
+    /// </summary>
+    public IReadOnlyList<string> AllowedCommands { get; init; } = [];
 }
 
 /// <summary>Where the JidoTa database is; the password is in <c>secrets.json</c>.</summary>
