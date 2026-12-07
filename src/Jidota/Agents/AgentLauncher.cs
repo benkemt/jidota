@@ -59,9 +59,12 @@ internal abstract partial record AgentStep
         [GeneratedRegex("^[a-z0-9]+(?:-[a-z0-9]+)*$")]
         private static partial Regex Name();
 
-        public override string Agent => Name().IsMatch(Reviewer)
-            ? $"{Reviewer}-reviewer"
-            : throw new ArgumentException($"'{Reviewer}' is not a reviewer name.", nameof(Reviewer));
+        public override string Agent => AgentOf(Reviewer);
+
+        /// <summary>The agent of reviewer <paramref name="reviewer"/>: <c>&lt;name&gt;-reviewer</c>.</summary>
+        public static string AgentOf(string reviewer) => Name().IsMatch(reviewer)
+            ? $"{reviewer}-reviewer"
+            : throw new ArgumentException($"'{reviewer}' is not a reviewer name.", nameof(reviewer));
 
         public override int Round => ReviewRound;
 

@@ -1,5 +1,6 @@
 # 20 — Review round rules
 
+**Status:** done
 **Depends on:** 19
 **Reference:** ARCHITECTURE.md §4 (The job state machine: review(n), human rework), §7.1 (Agent file
 missing or first line malformed), §8.3 (Max rework rounds, Reviewers)
@@ -52,7 +53,7 @@ earlier rounds, and the files of `round-<n>/`.
 
 ## Acceptance criteria
 
-- [ ] Each row of the table is covered by a test with that exact outcome
-- [ ] A human round expects only `review-human.md` and resets the rework count
-- [ ] An agent is sent back once at most for the same file
-- [ ] The reason texts are the ones above
+- [x] Each row of the table is covered by a test with that exact outcome
+- [x] A human round expects only `review-human.md` and resets the rework count
+- [x] An agent is sent back once at most for the same file
+- [x] The reason texts are the ones above
