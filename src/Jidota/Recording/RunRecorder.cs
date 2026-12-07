@@ -102,6 +102,9 @@ internal sealed class RunRecording
         _clock = clock;
     }
 
+    /// <summary>Whether a <c>result</c> line was read: a run that exits without one is <c>crashed</c> (ticket 18).</summary>
+    public bool HasResult => _result is not null;
+
     /// <summary>
     /// Masks the line, writes it to <c>run_lines</c> at once (a crash keeps all that was received, §5), then
     /// reads it by its <c>type</c>. A line that is not JSON, or of a type not read, is stored and nothing else.

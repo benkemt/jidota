@@ -34,6 +34,12 @@ internal sealed class JidotaPaths(string dataFolder)
     public string WorktreesFolder => Path.Combine(Root, "worktrees");
 
     /// <summary>
+    /// <c>&lt;data&gt;/jidota/jobs/</c>: one job folder per job, <c>jobs/&lt;job-id&gt;</c> (§5), where agents
+    /// read and write the job files and <c>system-&lt;agent&gt;.md</c> of every run is kept (ticket 18).
+    /// </summary>
+    public string JobsFolder => Path.Combine(Root, "jobs");
+
+    /// <summary>
     /// <c>&lt;data&gt;/jidota/settings/</c>: the <c>--settings</c> file of each code repository,
     /// <c>settings/&lt;host&gt;/&lt;repo&gt;.json</c> (ticket 17).
     /// </summary>

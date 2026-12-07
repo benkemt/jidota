@@ -14,6 +14,14 @@ internal sealed record ProcessRequest(string FileName, IReadOnlyList<string> Arg
 
     /// <summary>Past it the whole process tree is killed; <c>null</c> waits without limit.</summary>
     public TimeSpan? Timeout { get; init; }
+
+    /// <summary>
+    /// When set, standard output is read line by line and each line is given to it as it arrives, in
+    /// order, one at a time (the <c>claude -p</c> launcher of ticket 18 records each <c>stream-json</c>
+    /// line at once); <see cref="ProcessResult.Stdout"/> is then empty. A line it throws on kills the
+    /// process tree, and the exception comes out of <see cref="IProcessRunner.RunAsync"/>.
+    /// </summary>
+    public Func<string, Task>? OnStdoutLine { get; init; }
 }
 
 /// <summary>What a command left: exit code, standard output and error, and whether it was killed on timeout.</summary>
@@ -27,7 +35,8 @@ internal sealed class ProcessStartException(string message) : Exception(message)
 
 /// <summary>
 /// Starts every external CLI (<c>git</c>, <c>gh</c>, <c>az</c>, <c>docker</c>) — ARCHITECTURE.md §2, §2.2
-/// Processes. The only way the code starts a process, outside the <c>claude</c> launcher of ticket 18.
+/// Processes. The only way the code starts a process, the <c>claude</c> runs of ticket 18 included
+/// (<see cref="ProcessRequest.OnStdoutLine"/>).
 /// </summary>
 internal interface IProcessRunner
 {
@@ -78,12 +87,12 @@ internal sealed class ProcessRunner(ILogger<ProcessRunner> logger) : IProcessRun
         process.Start();
         // Nothing is typed into a CLI: a command that would prompt reads end of input instead of waiting.
         process.StandardInput.Close();
-        var stdout = new StreamCopy(process.StandardOutput);
+        var stdout = request.OnStdoutLine is { } onLine ? (IOutputCopy)new LineCopy(process.StandardOutput, onLine) : new StreamCopy(process.StandardOutput);
         var stderr = new StreamCopy(process.StandardError);
 
         using var timeout = new CancellationTokenSource(request.Timeout ?? System.Threading.Timeout.InfiniteTimeSpan);
-        using var stop = CancellationTokenSource.CreateLinkedTokenSource(timeout.Token, cancellationToken);
-        var timedOut = false;
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(timeout.Token, cancellationToken, stdout.Failed);
+        var (timedOut, cancelled) = (false, false);
         try
         {
             await process.WaitForExitAsync(stop.Token).ConfigureAwait(false);
@@ -92,11 +101,16 @@ internal sealed class ProcessRunner(ILogger<ProcessRunner> logger) : IProcessRun
         {
             KillTree(process);
             await process.WaitForExitAsync(CancellationToken.None).ConfigureAwait(false);
-            cancellationToken.ThrowIfCancellationRequested();
-            timedOut = true;
+            cancelled = cancellationToken.IsCancellationRequested;
+            timedOut = !cancelled && !stdout.Failed.IsCancellationRequested;
         }
 
         await Task.WhenAny(Task.WhenAll(stdout.Completion, stderr.Completion), Task.Delay(DrainAfterExit, CancellationToken.None)).ConfigureAwait(false);
+        // Every line read so far is handed over before returning, a cancelled run included: nothing calls
+        // the consumer once this returns or throws. A failure of the consumer comes out here.
+        await stdout.EndAsync().ConfigureAwait(false);
+        if (cancelled)
+            cancellationToken.ThrowIfCancellationRequested();
         return new ProcessResult(process.ExitCode, stdout.Text, stderr.Text, timedOut);
     }
 
@@ -112,14 +126,30 @@ internal sealed class ProcessRunner(ILogger<ProcessRunner> logger) : IProcessRun
         }
     }
 
+    private interface IOutputCopy
+    {
+        /// <summary>The stream was read to its end.</summary>
+        Task Completion { get; }
+
+        /// <summary>Cancelled when the consumer of the lines failed: the process tree is then killed.</summary>
+        CancellationToken Failed { get; }
+
+        string Text { get; }
+
+        /// <summary>Stops taking lines and waits for those already read to be handed over.</summary>
+        Task EndAsync();
+    }
+
     // Reads a stream to its end into a buffer that can be read at any time.
-    private sealed class StreamCopy
+    private sealed class StreamCopy : IOutputCopy
     {
         private readonly StringBuilder _text = new();
 
         public StreamCopy(StreamReader reader) => Completion = CopyAsync(reader);
 
         public Task Completion { get; }
+
+        public CancellationToken Failed => CancellationToken.None;
 
         public string Text
         {
@@ -130,6 +160,8 @@ internal sealed class ProcessRunner(ILogger<ProcessRunner> logger) : IProcessRun
             }
         }
 
+        public Task EndAsync() => Task.CompletedTask;
+
         private async Task CopyAsync(StreamReader reader)
         {
             var buffer = new char[4096];
@@ -138,6 +170,68 @@ internal sealed class ProcessRunner(ILogger<ProcessRunner> logger) : IProcessRun
             {
                 lock (_text)
                     _text.Append(buffer, 0, read);
+            }
+        }
+    }
+
+    // Reads a stream line by line and hands each line to the consumer in order. Reading and handing over
+    // are apart: a descendant that keeps the pipe open after the exit cannot hold the lines already read,
+    // and a slow consumer does not stop the reading.
+    private sealed class LineCopy : IOutputCopy
+    {
+        private readonly System.Threading.Channels.Channel<string> _lines =
+            System.Threading.Channels.Channel.CreateUnbounded<string>(new() { SingleReader = true, SingleWriter = true });
+        private readonly CancellationTokenSource _failed = new();
+        private readonly Task _handOver;
+
+        public LineCopy(StreamReader reader, Func<string, Task> onLine)
+        {
+            Completion = ReadAsync(reader);
+            _handOver = HandOverAsync(onLine);
+        }
+
+        public Task Completion { get; }
+
+        public CancellationToken Failed => _failed.Token;
+
+        public string Text => "";
+
+        public Task EndAsync()
+        {
+            _lines.Writer.TryComplete();
+            return _handOver;
+        }
+
+        private async Task ReadAsync(StreamReader reader)
+        {
+            try
+            {
+                while (await reader.ReadLineAsync().ConfigureAwait(false) is { } line)
+                {
+                    // Refused once the run is over: the line came after the drain and is dropped.
+                    if (!_lines.Writer.TryWrite(line))
+                        return;
+                }
+            }
+            finally
+            {
+                _lines.Writer.TryComplete();
+            }
+        }
+
+        private async Task HandOverAsync(Func<string, Task> onLine)
+        {
+            try
+            {
+                await foreach (var line in _lines.Reader.ReadAllAsync().ConfigureAwait(false))
+                    await onLine(line).ConfigureAwait(false);
+            }
+            catch
+            {
+                // Lines read after this one are not handed over; the run is stopped.
+                _lines.Writer.TryComplete();
+                await _failed.CancelAsync().ConfigureAwait(false);
+                throw;
             }
         }
     }

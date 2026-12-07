@@ -1,5 +1,6 @@
 # 18 — Agent launcher (`claude -p` per run)
 
+**Status:** done
 **Depends on:** 08, 15, 16, 17
 **Reference:** ARCHITECTURE.md §2 (One agent run, one process, one record), §4 (Agents/, One agent
 run), §7.1 (Retry), §8.3 (Run duration, Run budget), §11 (Traps), §12 (Invariants 3, 5, 13)
@@ -80,9 +81,9 @@ step 2; not `--bare` (it does not read `CLAUDE_CODE_OAUTH_TOKEN`); on
 
 ## Acceptance criteria
 
-- [ ] The argv has every flag of the command, and never `--dangerously-skip-permissions`
-- [ ] The run row and starting commit exist before the process starts
-- [ ] Timeout and cancel kill the tree and set `timeout` / `cancelled`
-- [ ] Tasks hold paths only
-- [ ] The system prompt file is kept in the job folder for every run
-- [ ] Its header tells the agent to read `<worktree>/CLAUDE.md`, for every agent
+- [x] The argv has every flag of the command, and never `--dangerously-skip-permissions`
+- [x] The run row and starting commit exist before the process starts
+- [x] Timeout and cancel kill the tree and set `timeout` / `cancelled`
+- [x] Tasks hold paths only
+- [x] The system prompt file is kept in the job folder for every run
+- [x] Its header tells the agent to read `<worktree>/CLAUDE.md`, for every agent

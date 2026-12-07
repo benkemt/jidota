@@ -63,6 +63,46 @@ public sealed class ProcessRunnerTests : IDisposable
         await AssertAllExited(started);
     }
 
+    // Ticket 18: claude -p output is handed over line by line, as it arrives.
+    [Fact]
+    public async Task With_a_line_consumer_every_stdout_line_is_handed_over_in_order()
+    {
+        var lines = new List<string>();
+
+        var result = await Runner.RunAsync(new ProcessRequest("dotnet", [Helper, "args", "one", "two", "three"])
+        {
+            OnStdoutLine = line =>
+            {
+                lines.Add(line);
+                return Task.CompletedTask;
+            },
+        });
+
+        Assert.Equal(0, result.ExitCode);
+        Assert.Equal(["\"one\"", "\"two\"", "\"three\""], lines);
+        Assert.Equal("", result.Stdout);
+    }
+
+    [Fact]
+    public async Task A_line_consumer_that_fails_kills_the_tree_and_its_exception_comes_out()
+    {
+        // FakeClaude prints its lines then hangs: only the failure of the consumer can end it.
+        var scenario = Path.Combine(_folder, "scenario.json");
+        File.WriteAllText(scenario, """{ "stdout": "Fixtures/stream-json/finished.jsonl", "hang": true }""");
+
+        var failure = await Assert.ThrowsAsync<InvalidOperationException>(() => Runner.RunAsync(
+            new ProcessRequest(Agents.FakeClaudeTests.Executable, ["-p", "task"])
+            {
+                Environment = new Dictionary<string, string?> { ["FAKE_CLAUDE_SCENARIO"] = scenario },
+                Timeout = TimeSpan.FromSeconds(60),
+                OnStdoutLine = _ => throw new InvalidOperationException("database down"),
+            }));
+
+        Assert.Equal("database down", failure.Message);
+        var calls = JsonDocument.Parse(File.ReadAllText(scenario + ".argv.json")).RootElement;
+        await AssertAllExited([calls[0].GetProperty("processId").GetInt32()]);
+    }
+
     [Fact]
     public async Task A_command_is_logged_with_its_arguments_never_its_output()
     {

@@ -18,6 +18,12 @@ internal interface ISecretMasker
     string Mask(string text);
 }
 
+/// <summary>A masker whose secret set is built again before each agent run (ticket 18): a token renewed since is masked.</summary>
+internal interface IRefreshingSecretMasker : ISecretMasker
+{
+    Task RefreshAsync(CancellationToken cancellationToken = default);
+}
+
 /// <summary>
 /// A fixed set of secret values. Its values are never exposed, logged or stored (ticket 14): only
 /// <see cref="Mask"/> uses them, and <see cref="ToString"/> gives their count alone.
@@ -112,7 +118,7 @@ internal sealed partial class SecretMasker(
     ICliTokens tokens,
     LocalSecrets secrets,
     ILogger<SecretMasker> logger,
-    SecretMaskerOptions? options = null) : ISecretMasker
+    SecretMaskerOptions? options = null) : IRefreshingSecretMasker
 {
     /// <summary>"at least 8 characters" (§9.3): a shorter value would mask common words.</summary>
     public const int MinimumLength = 8;

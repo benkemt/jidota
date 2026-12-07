@@ -39,6 +39,12 @@ internal static class JidotaHost
         services.AddSingleton<ICliTokens, CliTokens>();
         services.AddSingleton<Recording.SecretMasker>();
         services.AddSingleton<Recording.ISecretMasker>(provider => provider.GetRequiredService<Recording.SecretMasker>());
+        services.AddSingleton<Recording.IRefreshingSecretMasker>(provider => provider.GetRequiredService<Recording.SecretMasker>());
+
+        // Agents/ (ticket 18): one claude -p per agent run. Its JidotaPaths, JidotaConfig, JidotaDatabase and
+        // AgentLauncherOptions (AgentLauncherOptions.From) come from the command that loads the configuration
+        // (`serve`, ticket 32).
+        services.AddSingleton<Agents.AgentLauncher>();
 
         // Hosts/GitHub (ticket 09).
         services.AddSingleton<IGitHubHost, GitHubHost>();
