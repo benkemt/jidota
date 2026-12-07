@@ -1,5 +1,6 @@
 # 26 — Scheduler: eligibility, slots and touches
 
+**Status:** done
 **Depends on:** 05, 06, 11, 21, 22
 **Reference:** ARCHITECTURE.md §2 (The Project is the queue), §7.4 (Concurrency), §8.2 (Throughput),
 §11 (Caught at validation, Caught before the side effect), §12 (Invariant 8); feature "Ready tickets
@@ -56,7 +57,7 @@ dashboard, under one lock, so no ticket is started twice and the limits always h
 
 ## Acceptance criteria
 
-- [ ] A ticket starts only when Ready, open, not `[HUMAN]`, with all dependencies Done
-- [ ] Running jobs never exceed the limit; overlapping touches never run in one repository (Invariant 8)
-- [ ] Concurrent requests never start a ticket twice
-- [ ] Each ineligible case behaves as in the table
+- [x] A ticket starts only when Ready, open, not `[HUMAN]`, with all dependencies Done
+- [x] Running jobs never exceed the limit; overlapping touches never run in one repository (Invariant 8)
+- [x] Concurrent requests never start a ticket twice
+- [x] Each ineligible case behaves as in the table

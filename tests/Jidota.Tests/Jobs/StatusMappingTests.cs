@@ -125,7 +125,11 @@ internal sealed class FakeProject : IGitHubHost
     /// <summary>Run before each write is applied: what the database holds at that moment is read there.</summary>
     public Func<Task>? BeforeWrite { get; set; }
 
-    public string? StatusOf(string url) => Items.Single(i => i.Content.Url == url).Status;
+    public string? StatusOf(string url)
+    {
+        lock (Items)
+            return Items.Single(i => i.Content.Url == url).Status;
+    }
 
     public void Add(string id, string url, string title, string body, string? status) =>
         Items.Add(new ProjectItem(id, status, new ProjectItemContent("Issue", int.Parse(url.Split('/')[^1]), title, body, url, "owner/specs")));
@@ -135,8 +139,12 @@ internal sealed class FakeProject : IGitHubHost
     public Task<ProjectStatusField?> StatusFieldAsync(GitHubProject project, CancellationToken cancellationToken = default) =>
         Task.FromResult<ProjectStatusField?>(new ProjectStatusField(FieldId, new Dictionary<string, string>(Options)));
 
-    public Task<IReadOnlyList<ProjectItem>> ItemsAsync(GitHubProject project, CancellationToken cancellationToken = default) =>
-        Task.FromResult<IReadOnlyList<ProjectItem>>([.. Items]);
+    // Items is locked while read or written: the scheduler tests call the fake from several threads (ticket 26).
+    public Task<IReadOnlyList<ProjectItem>> ItemsAsync(GitHubProject project, CancellationToken cancellationToken = default)
+    {
+        lock (Items)
+            return Task.FromResult<IReadOnlyList<ProjectItem>>([.. Items]);
+    }
 
     public async Task WriteStatusAsync(string projectId, string itemId, string fieldId, string optionId, CancellationToken cancellationToken = default)
     {
@@ -151,14 +159,27 @@ internal sealed class FakeProject : IGitHubHost
         }
 
         var status = Options.Single(o => o.Value == optionId).Key;
-        var index = Items.FindIndex(i => i.Id == itemId);
-        Items[index] = Items[index] with { Status = status };
-        Writes.Add((itemId, status));
+        lock (Items)
+        {
+            var index = Items.FindIndex(i => i.Id == itemId);
+            Items[index] = Items[index] with { Status = status };
+            Writes.Add((itemId, status));
+        }
     }
 
     public Task<IReadOnlyList<SingleSelectOption>> SingleSelectOptionsAsync(string fieldId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     public Task UpdateSingleSelectOptionsAsync(string fieldId, IReadOnlyList<SingleSelectOption> options, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-    public Task<GitHubIssue> IssueAsync(string repository, int number, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+    /// <summary>The issue URLs that are closed; every other issue of <see cref="Items"/> is open (ticket 26).</summary>
+    public HashSet<string> ClosedIssues { get; } = [];
+
+    public Task<GitHubIssue> IssueAsync(string repository, int number, CancellationToken cancellationToken = default)
+    {
+        ProjectItem item;
+        lock (Items)
+            item = Items.Single(i => i.Content.Repository == repository && i.Content.Number == number);
+        var url = item.Content.Url!;
+        return Task.FromResult(new GitHubIssue(number, item.Content.Title, item.Content.Body, ClosedIssues.Contains(url) ? "CLOSED" : "OPEN", url));
+    }
     public Task<IReadOnlyList<GitHubIssue>> SubIssuesAsync(string repository, int number, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     public Task<PullRequestRef?> FindOpenPullRequestAsync(string repository, string branch, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     public Task<PullRequestRef> CreateDraftPullRequestAsync(string repository, string startBranch, string branch, string subject, string body, CancellationToken cancellationToken = default) => throw new NotSupportedException();
