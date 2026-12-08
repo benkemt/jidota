@@ -1,0 +1,5 @@
+{
+  "exit": 0,
+  "stdout": "graph LR\n    T1[/\"T1 K-1\"/]\n    T2[\"T2\"]\n    T3[\"T3\"]\n    T4[\"T4\"]\n    T1 --> T4\n    T2 --> T4\n    classDef merged fill:#d3f9d8,stroke:#2b8a3e\n    classDef ready fill:#fff3bf,stroke:#e67700\n    class T1,T2 merged\n    class T3,T4 ready\n",
+  "stderr": ""
+}

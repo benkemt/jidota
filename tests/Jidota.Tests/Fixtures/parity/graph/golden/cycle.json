@@ -1,0 +1,7 @@
+{
+  "exit": 2,
+  "stdout": "",
+  "stderr": [
+    "Graphe invalide :\n  - cycle détecté : T1 -> T2 -> T3 -> T1\n"
+  ]
+}

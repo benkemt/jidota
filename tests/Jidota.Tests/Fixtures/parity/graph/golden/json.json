@@ -1,0 +1,5 @@
+{
+  "exit": 0,
+  "stdout": "{\n  \"waves\": [\n    [\n      \"T1\",\n      \"T3\"\n    ],\n    [\n      \"T2\",\n      \"T4\"\n    ],\n    [\n      \"T5\"\n    ]\n  ],\n  \"frontier\": {\n    \"agents\": [\n      \"T1\",\n      \"T3\"\n    ],\n    \"humans\": []\n  },\n  \"warnings\": [],\n  \"tickets\": {\n    \"T1\": {\n      \"key\": \"ABB-33\",\n      \"deps\": [],\n      \"human\": false,\n      \"file\": \"tickets/T1.md\"\n    },\n    \"T2\": {\n      \"key\": \"ABB-34\",\n      \"deps\": [\n        \"T1\"\n      ],\n      \"human\": true,\n      \"file\": \"tickets/T2.md\"\n    },\n    \"T3\": {\n      \"key\": \"ABB-35\",\n      \"deps\": [],\n      \"human\": false,\n      \"file\": \"tickets/T3.md\"\n    },\n    \"T4\": {\n      \"key\": \"ABB-36\",\n      \"deps\": [\n        \"T1\"\n      ],\n      \"human\": false,\n      \"file\": \"tickets/T4.md\"\n    },\n    \"T5\": {\n      \"key\": \"ABB-37\",\n      \"deps\": [\n        \"T2\",\n        \"T3\",\n        \"T4\"\n      ],\n      \"human\": false,\n      \"file\": \"tickets/T5.md\"\n    }\n  }\n}\n",
+  "stderr": ""
+}

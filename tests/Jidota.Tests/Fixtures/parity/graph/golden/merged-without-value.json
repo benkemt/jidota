@@ -1,0 +1,5 @@
+{
+  "exit": 2,
+  "stdout": "",
+  "stderr": "usage: ticket_graph.py [-h] [--merged MERGED] [--in-progress IN_PROGRESS]\n                       [--mermaid] [--json]\n                       folder\nticket_graph.py: error: argument --merged: expected one argument\n"
+}

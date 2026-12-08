@@ -1,0 +1,5 @@
+{
+  "exit": 2,
+  "stdout": "",
+  "stderr": "Graphe invalide :\n  - T2: dépend de 'ABB-99', inconnu dans ce lot\n"
+}

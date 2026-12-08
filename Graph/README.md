@@ -9,7 +9,7 @@ The same logic exists twice, with identical output:
 | Folder | Implementation |
 |---|---|
 | [`PyGraph/`](PyGraph/) | Python 3.9+ script (`graphlib`, PyYAML) |
-| [`GraphNet/`](GraphNet/) | .NET 10 console app (YamlDotNet) |
+| [`src/Jidota/Spec/`](../src/Jidota/Spec/) | `jidota spec graph`, .NET 10 (YamlDotNet); formerly the `GraphNet/` console app of this folder |
 | [`tickets/`](tickets/) | Five sample tickets |
 
 ## The idea
@@ -123,9 +123,9 @@ Run from this folder. Both implementations take the same arguments.
 python PyGraph/ticket_graph.py tickets/
 python PyGraph/ticket_graph.py tickets/ --merged T1,T3 --in-progress T4
 
-# .NET 10
-dotnet run --project GraphNet -- tickets/
-dotnet run --project GraphNet -- tickets/ --merged T1,T3 --in-progress T4
+# .NET 10 (the jidota tool)
+jidota spec graph tickets/
+jidota spec graph tickets/ --merged T1,T3 --in-progress T4
 ```
 
 | Option | Effect |
@@ -137,9 +137,6 @@ dotnet run --project GraphNet -- tickets/ --merged T1,T3 --in-progress T4
 | `--json` | Machine output for an orchestrator: `waves`, `frontier.agents`, `frontier.humans`, `warnings`, `tickets`. |
 
 Exit code: `0` valid graph, `2` invalid graph or bad arguments.
-
-`GraphNet/nuget.config` restricts package restore to nuget.org, so a private feed in the global
-NuGet configuration does not break the build.
 
 ## Differences between the two implementations
 

@@ -33,6 +33,8 @@
   <ItemGroup>
     <Using Include="Xunit" />
     <None Include="Fixtures\**\*" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The sample tickets of the graph prototype, read by the ticket_graph.py parity tests (ticket 37). -->
+    <None Include="..\..\Graph\tickets\*.md" Link="Fixtures\parity\graph\tickets\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

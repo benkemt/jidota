@@ -1,5 +1,6 @@
 # 37 — Port `ticket_graph.py` to `jidota spec graph`
 
+**Status:** done
 **Depends on:** 05
 **Reference:** ARCHITECTURE.md §2.1 (Graph/ — GraphNet is the base of Spec/ graph), §4 (Spec/), §6
 (Commands, Compatibility), §12 (Invariant 12)
@@ -41,6 +42,6 @@ already exists in `Graph/GraphNet`, with the output of `ticket_graph.py`.
 
 ## Acceptance criteria
 
-- [ ] Same arguments, outputs and exit codes as `ticket_graph.py`
-- [ ] The code comes from `Graph/GraphNet`, not a third implementation
-- [ ] Parity tests run in the pipeline without Python
+- [x] Same arguments, outputs and exit codes as `ticket_graph.py`
+- [x] The code comes from `Graph/GraphNet`, not a third implementation
+- [x] Parity tests run in the pipeline without Python

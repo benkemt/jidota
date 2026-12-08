@@ -1,0 +1,5 @@
+{
+  "exit": 0,
+  "stdout": "Vagues (ordre topologique) :\n  1. T1, T3\n  2. T2 [HUMAN], T4\n  3. T5\n\nFrontière (fusionnés : ['T1', 'T3']) :\n  -> sous-agents : -\n  -> humain      : ['T2']\n",
+  "stderr": ""
+}

@@ -1,0 +1,5 @@
+{
+  "exit": 0,
+  "stdout": "Vagues (ordre topologique) :\n  1. T1 [HUMAN], T2, T3\n  2. T4\n\nFrontière (fusionnés : aucun) :\n  -> sous-agents : ['T2', 'T3']\n  -> humain      : ['T1']\n  ! T2 et T3 touchent tous les deux ['a.txt', 'c.txt']\n",
+  "stderr": ""
+}

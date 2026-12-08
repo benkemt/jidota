@@ -2,9 +2,10 @@ using System.Text.RegularExpressions;
 using YamlDotNet.Core;
 using YamlDotNet.Serialization;
 
-namespace TicketGraph;
+namespace Jidota.Spec;
 
-public sealed class Ticket
+/// <summary>A ticket file of a spec folder, as <c>ticket_graph.py</c> reads it (ticket 37, moved from <c>Graph/GraphNet</c>).</summary>
+internal sealed class Ticket
 {
     public const string HumanTag = "[HUMAN]";
 
@@ -15,17 +16,20 @@ public sealed class Ticket
     public string? BaseCommit { get; init; }
     public string? StartBranch { get; init; }
     public required IReadOnlyList<string> Touches { get; init; }
+
+    /// <summary>The path as the output shows it: the folder as given, then the file name.</summary>
     public required string Path { get; init; }
 
-    /// <summary>Dépendances résolues en ids, remplies par <see cref="Graph.Load"/>.</summary>
+    /// <summary>The dependencies resolved to ids, filled by <see cref="TicketGraph.Load"/>.</summary>
     public SortedSet<string> Deps { get; } = new(StringComparer.Ordinal);
 
     public bool Human => Title.Contains(HumanTag, StringComparison.Ordinal);
 }
 
-public sealed class TicketFormatException(string message) : Exception(message);
+/// <summary>A ticket file that cannot be read; the message is the one of <c>ticket_graph.py</c>.</summary>
+internal sealed class TicketFormatException(string message) : Exception(message);
 
-public static partial class TicketParser
+internal static partial class TicketParser
 {
     [GeneratedRegex(@"```ya?ml\s*\n(.*?)```", RegexOptions.Singleline)]
     private static partial Regex YamlBlock();
@@ -35,7 +39,9 @@ public static partial class TicketParser
 
     private static readonly IDeserializer Yaml = new DeserializerBuilder().Build();
 
-    public static Ticket Parse(string path)
+    /// <param name="path">The file to read.</param>
+    /// <param name="shown">The path the output shows (<see cref="Ticket.Path"/>).</param>
+    public static Ticket Parse(string path, string shown)
     {
         var name = System.IO.Path.GetFileName(path);
         var text = File.ReadAllText(path).ReplaceLineEndings("\n");
@@ -57,10 +63,11 @@ public static partial class TicketParser
             BaseCommit = NonEmpty(meta, "base_commit"),
             StartBranch = meta.GetValueOrDefault("start_branch")?.ToString(),
             Touches = Strings(meta, "touches"),
-            Path = path,
+            Path = shown,
         };
     }
 
+    // Unreadable yaml is a graph error here (exit 2), where the script stops on a stack trace.
     private static Dictionary<string, object?> ReadMapping(string yaml, string name)
     {
         object? root;

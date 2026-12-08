@@ -1,0 +1,5 @@
+{
+  "exit": 0,
+  "stdout": "graph LR\n    T1[\"T1 ABB-33\"]\n    T2[/\"T2 ABB-34\"/]\n    T3[\"T3 ABB-35\"]\n    T4[\"T4 ABB-36\"]\n    T5[\"T5 ABB-37\"]\n    T1 --> T2\n    T1 --> T4\n    T2 --> T5\n    T3 --> T5\n    T4 --> T5\n    classDef merged fill:#d3f9d8,stroke:#2b8a3e\n    classDef ready fill:#fff3bf,stroke:#e67700\n    class T1,T3 ready\n",
+  "stderr": ""
+}

@@ -1,0 +1,5 @@
+{
+  "exit": 2,
+  "stdout": "",
+  "stderr": "Graphe invalide :\n  - start_branch incohérentes : ['None', 'dev', 'main']\n"
+}

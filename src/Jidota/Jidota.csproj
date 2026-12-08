@@ -40,7 +40,7 @@
     <PackageReference Include="Serilog.Sinks.File" Version="7.0.0" />
     <!-- DPAPI for secrets.json and api.token on Windows (§2.2 Secret at rest); aligned with net10.0. -->
     <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.15" />
-    <!-- YAML of tickets and specs: the version Graph/GraphNet uses (§2.2). -->
+    <!-- YAML of tickets and specs: the version Graph/GraphNet used, whose code is now Spec/ graph (§2.2, ticket 37). -->
     <PackageReference Include="YamlDotNet" Version="16.3.0" />
     <!-- Retry with backoff around gh, az and git network calls (§2.2 Resilience, §7.1). -->
     <PackageReference Include="Polly.Core" Version="8.9.1" />
