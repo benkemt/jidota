@@ -36,7 +36,8 @@ internal sealed class ProcessStartException(string message) : Exception(message)
 /// <summary>
 /// Starts every external CLI (<c>git</c>, <c>gh</c>, <c>az</c>, <c>docker</c>) — ARCHITECTURE.md §2, §2.2
 /// Processes. The only way the code starts a process, the <c>claude</c> runs of ticket 18 included
-/// (<see cref="ProcessRequest.OnStdoutLine"/>).
+/// (<see cref="ProcessRequest.OnStdoutLine"/>), but the instance itself, which <c>jidota start</c> leaves running
+/// (<see cref="DetachedProcess"/>, ticket 32).
 /// </summary>
 internal interface IProcessRunner
 {

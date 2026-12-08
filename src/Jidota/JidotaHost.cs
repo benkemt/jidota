@@ -39,7 +39,8 @@ internal static class JidotaHost
 
     internal static void ConfigureServices(IServiceCollection services)
     {
-        // Registrations are added by the tickets that own each module.
+        // Registrations are added by the tickets that own each module. What "comes from `serve`" below is registered by
+        // Cli.ServeCommand.AddConfiguration (ticket 32), from config.json and the data folder.
 
         // Hosts/ (ticket 07): every external CLI starts through the process runner.
         services.AddSingleton<IProcessRunner, ProcessRunner>();

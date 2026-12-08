@@ -5,7 +5,9 @@ namespace Jidota.Cli;
 
 /// <summary>
 /// The root command `jidota`. One System.CommandLine parser for jidota and all its subcommands
-/// (ARCHITECTURE.md §2.2). Subcommands: <c>init</c> (ticket 13); the others are added by tickets 32 and 36–41.
+/// (ARCHITECTURE.md §2.2). Subcommands: <c>init</c> (ticket 13); <c>start</c>, <c>stop</c>, <c>status</c>, <c>resume</c>,
+/// <c>run</c>, <c>approve</c>, <c>rework</c>, <c>cancel</c>, <c>clean</c> and the internal <c>serve</c> (ticket 32); the
+/// others are added by tickets 36–41.
 /// </summary>
 internal static class JidotaCommand
 {
@@ -13,5 +15,15 @@ internal static class JidotaCommand
         "jidota: the JidoTa code factory. Runs every agent as its own claude -p process, records every run, " +
         "picks up Ready tickets from the GitHub Project and serves a local dashboard.";
 
-    public static RootCommand Create() => new(Description) { InitCommand.Create() };
+    /// <param name="paths">The data folder of the commands of ticket 32; <see cref="JidotaPaths.Default"/> but in tests.</param>
+    public static RootCommand Create(Func<JidotaPaths>? paths = null)
+    {
+        paths ??= () => JidotaPaths.Default;
+        var root = new RootCommand(Description) { InitCommand.Create() };
+        foreach (var command in InstanceCommands.Create(paths))
+            root.Subcommands.Add(command);
+        root.Subcommands.Add(CleanCommand.Create(paths));
+        root.Subcommands.Add(ServeCommand.Create(paths));
+        return root;
+    }
 }

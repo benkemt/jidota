@@ -1,5 +1,6 @@
 # 32 — CLI commands
 
+**Status:** done
 **Depends on:** 13, 30, 31
 **Reference:** ARCHITECTURE.md §6 (Commands, Errors), §9.1 (runs in the background), §11 (To verify:
 Linux detach); feature "JidoTa operated from one command"
@@ -53,7 +54,7 @@ Exit codes (0–5 keep their `factory.py` meaning):
 
 ## Acceptance criteria
 
-- [ ] Every command of the table behaves as stated
-- [ ] Exit codes follow the table; 0–5 keep the `factory.py` meaning
-- [ ] `jidota start` gives the terminal back and the instance survives the terminal on Linux and Windows
-- [ ] `jidota clean` never removes a worktree with uncommitted changes
+- [x] Every command of the table behaves as stated
+- [x] Exit codes follow the table; 0–5 keep the `factory.py` meaning
+- [x] `jidota start` gives the terminal back and the instance survives the terminal on Linux and Windows
+- [x] `jidota clean` never removes a worktree with uncommitted changes
