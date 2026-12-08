@@ -1,5 +1,6 @@
 # 31 — Local API and its token
 
+**Status:** done
 **Depends on:** 04, 28, 29, 30
 **Reference:** ARCHITECTURE.md §6 (Local API, Errors, Compatibility), §9.1 (callers), §9.2
 (Cross-site calls), §9.3 (API token)
@@ -55,7 +56,7 @@ the header, 401.
 
 ## Acceptance criteria
 
-- [ ] Listens on `127.0.0.1` only
-- [ ] Every route requires the token, regenerated at each start
-- [ ] Each route calls the same code as the CLI action
-- [ ] Each error maps to the status of the table
+- [x] Listens on `127.0.0.1` only
+- [x] Every route requires the token, regenerated at each start
+- [x] Each route calls the same code as the CLI action
+- [x] Each error maps to the status of the table

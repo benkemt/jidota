@@ -64,7 +64,10 @@ internal sealed record ActionResult(ActionStatus Status, string Message)
         _ => 1,
     };
 
-    /// <summary>The HTTP status of the local API (§6); <c>null</c> for <see cref="ActionStatus.Failed"/>, which §6 leaves to ticket 31.</summary>
+    /// <summary>
+    /// The HTTP status of the local API (§6); <c>null</c> for <see cref="ActionStatus.Failed"/>, which §6 does not give: the
+    /// local API answers it 500 (<see cref="Web.LocalApi"/>, ticket 31).
+    /// </summary>
     public int? HttpStatus => Status switch
     {
         ActionStatus.Done => 200,
@@ -74,6 +77,25 @@ internal sealed record ActionResult(ActionStatus Status, string Message)
         ActionStatus.NotFound => 404,
         _ => null,
     };
+}
+
+/// <summary>
+/// The four human actions as the local API calls them (ticket 31): <see cref="HumanActions"/> in the instance, a fake in the
+/// tests of the routes.
+/// </summary>
+internal interface IHumanActions
+{
+    /// <inheritdoc cref="HumanActions.RunAsync"/>
+    Task<ActionResult> RunAsync(string target, CancellationToken cancellationToken = default);
+
+    /// <inheritdoc cref="HumanActions.ApproveAsync"/>
+    Task<ActionResult> ApproveAsync(string jobId, CancellationToken cancellationToken = default);
+
+    /// <inheritdoc cref="HumanActions.ReworkAsync"/>
+    Task<ActionResult> ReworkAsync(string jobId, string note, CancellationToken cancellationToken = default);
+
+    /// <inheritdoc cref="HumanActions.CancelAsync"/>
+    Task<ActionResult> CancelAsync(string jobId, CancellationToken cancellationToken = default);
 }
 
 /// <summary>
@@ -105,7 +127,7 @@ internal sealed class HumanActions(
     JidotaConfig config,
     JidotaPaths paths,
     ILogger<HumanActions> logger,
-    string? user = null)
+    string? user = null) : IHumanActions
 {
     /// <summary>Who acts: the OS user name (ticket 29). The instance runs as its owner, the only caller (§9.1).</summary>
     private readonly string _who = user ?? Environment.UserName;

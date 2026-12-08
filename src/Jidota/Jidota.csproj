@@ -20,10 +20,15 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- ASP.NET Core: the local API (minimal API, ticket 31) and the Blazor Server dashboard (§2.2), in the same host as the
+         poller and the job loop. A shared framework of the .NET runtime, not a package. -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- 2.0.x: the stable API (RootCommand, ParseResult.Invoke) this code is written against. -->
     <PackageReference Include="System.CommandLine" Version="2.0.15" />
-    <!-- Aligned with the net10.0 target framework. -->
-    <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.15" />
+    <!-- Microsoft.Extensions.Hosting (host, DI, §2.2) comes with the Microsoft.AspNetCore.App shared framework above. -->
     <!-- Logging: Microsoft.Extensions.Logging + Serilog, compact JSON, one file per day (§2.2, §10.1). -->
     <PackageReference Include="Serilog.Extensions.Logging" Version="11.0.0" />
     <PackageReference Include="Serilog.Formatting.Compact" Version="3.0.0" />

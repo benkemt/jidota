@@ -1,23 +1,40 @@
 using Jidota.Hosts;
+using Jidota.Web;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
 namespace Jidota;
 
 /// <summary>
-/// The generic host of the running instance (Microsoft.Extensions.Hosting, built-in DI —
-/// ARCHITECTURE.md §2.2). The poller and the job loop are hosted services in the same host as the
-/// web app; each later ticket registers its services in <see cref="ConfigureServices"/>.
-/// It is built only by the commands that need it (`serve`, ticket 32), never for `--help`.
+/// The host of the running instance (Microsoft.Extensions.Hosting, built-in DI — ARCHITECTURE.md §2.2): a web application,
+/// as the poller and the job loop are hosted services in the same host as the local API and the dashboard (ticket 31). Each
+/// later ticket registers its services in <see cref="ConfigureServices"/>. It is built only by the commands that need it
+/// (`serve`, ticket 32), never for `--help`.
 /// </summary>
 internal static class JidotaHost
 {
-    public static HostApplicationBuilder CreateBuilder(string[] args, LoggingOptions logging)
+    /// <param name="apiPort">The port of the local API, from <c>config.json</c>; on <c>127.0.0.1</c> only.</param>
+    public static WebApplicationBuilder CreateBuilder(LoggingOptions logging, int apiPort)
     {
-        var builder = Host.CreateApplicationBuilder(args);
+        // The empty builder: no appsettings.json, no environment variable nor argument read as configuration. Nothing but
+        // the code below decides where the instance listens, whatever folder it is started from (§6: 127.0.0.1 only).
+        var builder = WebApplication.CreateEmptyBuilder(new WebApplicationOptions { ContentRootPath = AppContext.BaseDirectory });
         builder.Logging.AddJidotaLogging(logging);
+        builder.WebHost.ListenOnLoopback(apiPort);
         ConfigureServices(builder.Services);
         return builder;
+    }
+
+    /// <summary>
+    /// The instance, with the token check and the routes of the local API (ticket 31). The web server starts after every
+    /// hosted service: the instance lock is held, the jobs recovered and the token written before the first call is answered.
+    /// </summary>
+    public static WebApplication Build(WebApplicationBuilder builder)
+    {
+        var app = builder.Build();
+        app.UseLocalApi();
+        return app;
     }
 
     internal static void ConfigureServices(IServiceCollection services)
@@ -81,6 +98,7 @@ internal static class JidotaHost
         services.AddSingleton<Jobs.JobRunner>();
         services.AddSingleton<Jobs.IJobRunner>(provider => provider.GetRequiredService<Jobs.JobRunner>());
         services.AddSingleton<Jobs.HumanActions>();
+        services.AddSingleton<Jobs.IHumanActions>(provider => provider.GetRequiredService<Jobs.HumanActions>());
 
         // Jobs/ (ticket 30): the drain stop of `jidota stop` (through POST /api/stop, ticket 31), read by the scheduler, the
         // runner and the agent stages; then the start of the instance, a hosted service registered before the poller, so the
@@ -90,6 +108,11 @@ internal static class JidotaHost
         services.AddSingleton<Jobs.DrainStop>();
         services.AddSingleton<Jobs.Recovery>();
         services.AddHostedService<Jobs.InstanceService>();
+
+        // Web/ (ticket 31): the local API — its token, written by a hosted service right after the instance lock is taken (a
+        // second `serve`, refused the lock, never replaces the token of the instance that runs), and the status, stop and
+        // resume of the instance. Its LocalSecrets and JidotaPaths come from `serve`.
+        services.AddLocalApi();
 
         // Poller/ (ticket 27): a poll at start, then every poll interval, as a hosted service. One PollerService, so that
         // `jidota status` reads the last poll of the one that runs. Its GitHubProject, JidotaConfig and JidotaDatabase
