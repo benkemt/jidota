@@ -15,15 +15,27 @@ namespace Jidota.Web;
 internal sealed class ApiToken(LocalSecrets secrets)
 {
     private volatile byte[]? _value;
+    private volatile string? _text;
 
     /// <summary>Whether a token was written by this instance: before that, every call is refused.</summary>
     public bool IsSet => _value is not null;
 
     /// <summary>
+    /// The token, for the dashboard's calls to the API of its own instance (ticket 33), which go through the same routes as
+    /// the CLI. Only ever put in the token header of such a call: never logged nor rendered (Invariant 11).
+    /// </summary>
+    public string? Text => _text;
+
+    /// <summary>
     /// Writes a new token to <c>api.token</c> and makes it the only one accepted: the token of the previous start no longer
     /// opens anything.
     /// </summary>
-    public void Regenerate() => _value = Encoding.UTF8.GetBytes(secrets.WriteNewApiToken());
+    public void Regenerate()
+    {
+        var text = secrets.WriteNewApiToken();
+        _text = text;
+        _value = Encoding.UTF8.GetBytes(text);
+    }
 
     /// <summary>Whether <paramref name="candidate"/> is the token; compared in constant time, so the answer time tells nothing.</summary>
     public bool Matches(string? candidate) =>

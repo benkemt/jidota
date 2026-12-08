@@ -1,4 +1,10 @@
-<Project Sdk="Microsoft.NET.Sdk">
+<!--
+  The Web SDK: ASP.NET Core (Microsoft.AspNetCore.App, a shared framework of the .NET runtime, not a package) for the local
+  API (minimal API, ticket 31) and the Blazor Server dashboard (§2.2, ticket 33), in the same host as the poller and the job
+  loop; it compiles the .razor components and ships Blazor's script (blazor.web.js) as a static web asset, which the Razor
+  SDK alone does not.
+-->
+<Project Sdk="Microsoft.NET.Sdk.Web">
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
@@ -7,9 +13,13 @@
     <Nullable>enable</Nullable>
     <RootNamespace>Jidota</RootNamespace>
     <AssemblyName>jidota</AssemblyName>
+    <!-- A tool, not an IIS site: no web.config in the package. -->
+    <IsTransformWebConfigDisabled>true</IsTransformWebConfigDisabled>
 
     <!-- Installed with `dotnet tool install`; the command is `jidota`. -->
     <PackAsTool>true</PackAsTool>
+    <!-- The Web SDK makes a project not packable by default. -->
+    <IsPackable>true</IsPackable>
     <ToolCommandName>jidota</ToolCommandName>
     <PackageId>jidota</PackageId>
     <Version>0.1.0</Version>
@@ -19,16 +29,11 @@
     <RepositoryUrl>https://github.com/benkemt/jidota</RepositoryUrl>
   </PropertyGroup>
 
-  <ItemGroup>
-    <!-- ASP.NET Core: the local API (minimal API, ticket 31) and the Blazor Server dashboard (§2.2), in the same host as the
-         poller and the job loop. A shared framework of the .NET runtime, not a package. -->
-    <FrameworkReference Include="Microsoft.AspNetCore.App" />
-  </ItemGroup>
 
   <ItemGroup>
     <!-- 2.0.x: the stable API (RootCommand, ParseResult.Invoke) this code is written against. -->
     <PackageReference Include="System.CommandLine" Version="2.0.15" />
-    <!-- Microsoft.Extensions.Hosting (host, DI, §2.2) comes with the Microsoft.AspNetCore.App shared framework above. -->
+    <!-- Microsoft.Extensions.Hosting (host, DI, §2.2) comes with the Microsoft.AspNetCore.App shared framework of the Web SDK. -->
     <!-- Logging: Microsoft.Extensions.Logging + Serilog, compact JSON, one file per day (§2.2, §10.1). -->
     <PackageReference Include="Serilog.Extensions.Logging" Version="11.0.0" />
     <PackageReference Include="Serilog.Formatting.Compact" Version="3.0.0" />

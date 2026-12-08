@@ -1,0 +1,427 @@
+@page "/"
+@implements IDisposable
+@inject IJobsDashboardData Data
+@inject ILocalApiClient Api
+
+@*
+    The Jobs view (ARCHITECTURE.md §10 Dashboard; ticket 33): what runs now, what waits for a human, what each job cost so
+    far, and the actions on jobs. Every text from tickets, job files and runs is written with @ (Blazor encodes it): nothing
+    is rendered as HTML, and markdown is shown as text (§9.2). The actions go through the routes of the local API, as the
+    CLI's (§6), through ILocalApiClient.
+
+    One component, with its cards as render fragments: the models are internal to the tool, and a child component would need
+    them as public parameters.
+*@
+
+<PageTitle>jidota — jobs</PageTitle>
+
+@if (_board is { } board)
+{
+    <header class="top">
+        <h1>jidota — jobs</h1>
+        <span class="pill running" id="running">@board.Status.RunningText</span>
+        @if (board.Status.PauseText is { } pause)
+        {
+            <span class="pill paused" id="pause">@pause</span>
+        }
+        @if (board.Status.Pause.Warning is { } warning)
+        {
+            <span class="pill warning" id="quota-warning">@WarningText(warning)</span>
+        }
+        @if (board.Status.Stopping)
+        {
+            <span class="pill stopping">stopping: no new job nor run starts</span>
+        }
+        <span class="pill" id="last-poll">@PollText(board.Status.LastPoll)</span>
+    </header>
+
+    <form class="start" @onsubmit="StartAsync" @onsubmit:preventDefault>
+        <input id="start-target" placeholder="Ticket or spec issue URL" @bind="_target" @bind:event="oninput" />
+        <button id="start" type="submit" disabled="@_busy">Start</button>
+    </form>
+    @if (_startResult is { } started)
+    {
+        <div class="start-result">@Answer(started)</div>
+    }
+
+    @if (board.Waiting is { Count: > 0 } waiting)
+    {
+        <section class="attention" data-column="waiting">
+            <h2><span>Needs a human</span><span>@waiting.Count</span></h2>
+            <div class="cards">
+                @foreach (var job in waiting)
+                {
+                    @Card(job)
+                }
+            </div>
+        </section>
+    }
+
+    <main class="board">
+        @foreach (var column in Enum.GetValues<BoardColumn>())
+        {
+            var cards = board.In(column);
+            <section class="col" data-column="@Word(column)">
+                <h2><span>@Word(column)</span><span>@cards.Count</span></h2>
+                @foreach (var job in cards)
+                {
+                    @Card(job)
+                }
+                @if (cards.Count == 0)
+                {
+                    <div class="empty">—</div>
+                }
+            </section>
+        }
+    </main>
+
+    @if (_detail is { } detail)
+    {
+        <aside class="panel" data-panel="@detail.Card.Id">
+            <header>
+                <div>
+                    <div class="title"><strong>@detail.Card.TicketId — @detail.Card.Title</strong></div>
+                    <div class="meta">@detail.Card.Id · @Word(detail.Card.Stage) · @detail.Branch → @detail.StartBranch · @detail.Card.CodeRepository</div>
+                </div>
+                <button class="close" @onclick="ClosePanel">×</button>
+            </header>
+            <div class="body">
+                <h3>Files</h3>
+                @if (detail.Files.Count == 0)
+                {
+                    <p class="empty">No job file yet.</p>
+                }
+                <div class="tabs">
+                    @foreach (var file in detail.Files)
+                    {
+                        <button class="@(file == _openFile ? "on" : null)" data-file="@file" @onclick="() => OpenFileAsync(detail.Card.Id, file)">@file</button>
+                    }
+                </div>
+                @if (_openFile is not null)
+                {
+                    @* Markdown and agent output as text (§9.2). *@
+                    <pre class="file">@_fileText</pre>
+                }
+
+                <h3>Runs</h3>
+                @if (detail.Runs.Count == 0)
+                {
+                    <p class="empty">No run yet.</p>
+                }
+                else
+                {
+                    <table class="runs">
+                        <thead><tr><th>agent</th><th>round</th><th>attempt</th><th>model</th><th>status</th><th>cost (estimate)</th><th>tokens in / out</th><th>duration</th><th>started</th></tr></thead>
+                        <tbody>
+                            @foreach (var run in detail.Runs)
+                            {
+                                <tr data-run="@run.Id">
+                                    <td>@run.Agent</td>
+                                    <td>@run.Round</td>
+                                    <td>@run.Attempt</td>
+                                    <td>@run.Model</td>
+                                    <td>@Word(run.EndStatus)</td>
+                                    <td>@(run.Cost is { } cost ? Money(cost) : "no cost")</td>
+                                    <td>@run.InputTokens / @run.OutputTokens</td>
+                                    <td>@(run.DurationMs is { } ms ? $"{ms / 1000.0:0} s" : "—")</td>
+                                    <td>@DashboardStatus.Time(run.StartedAt)</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+            </div>
+        </aside>
+    }
+}
+else
+{
+    <p class="empty">Loading…</p>
+}
+
+@code {
+    private JobsBoard? _board;
+    private IDisposable? _feed;
+    private bool _busy;
+
+    private string _target = "";
+    private ApiCallResult? _startResult;
+
+    // The answer of the last action on each card, by job id.
+    private readonly Dictionary<string, ApiCallResult> _answers = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, string> _hints = new(StringComparer.Ordinal);
+    private string? _confirmCancel;
+    private string? _reworkOpen;
+    private string _note = "";
+
+    private JobDetail? _detail;
+    private string? _openFile;
+    private string? _fileText;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _board = await Data.GetBoardAsync();
+        // The live feed: the card moves with its job, over the circuit, with no reload.
+        _feed = Data.Subscribe(board => InvokeAsync(async () =>
+        {
+            _board = board;
+            if (_detail is not null)
+                await ReloadPanelAsync();
+            StateHasChanged();
+        }));
+    }
+
+    public void Dispose() => _feed?.Dispose();
+
+    // --- cards ------------------------------------------------------------------------------------------------------------
+
+    private RenderFragment Card(JobCard job) =>
+        @<article class="card @Word(job.Stage)" data-job="@job.Id" @key="job.Id">
+            <div class="top">
+                <span><span class="tid">@job.TicketId</span>@(job.Key is { } key ? $" · {key}" : "")</span>
+                <span class="badge @Word(job.Stage)">@(job.Column is BoardColumn.Done or BoardColumn.Cancelled || job.WaitsForHuman ? Word(job.Stage) : $"R{job.Round}")</span>
+            </div>
+            <div class="title">@Link(job.TicketUrl, job.Title)</div>
+            <div class="meta spec">spec: @Link(job.SpecUrl, job.SpecTitle)</div>
+            <div class="meta repo">@job.CodeRepository</div>
+            @if (job.Rounds.Count > 0)
+            {
+                <div class="rounds">
+                    @foreach (var round in job.Rounds)
+                    {
+                        <div class="round" data-round="@round.Number">
+                            <span>R@(round.Number)@(round.Human ? " (human)" : "")</span>
+                            @foreach (var verdict in round.Verdicts)
+                            {
+                                <span class="chip @VerdictWord(verdict.Verdict)">@verdict.Reviewer @VerdictWord(verdict.Verdict)</span>
+                            }
+                        </div>
+                    }
+                </div>
+            }
+            @if (job.WaitsForHuman)
+            {
+                <div class="reason">@(job.Reason ?? "no reason recorded")</div>
+            }
+            @if (job.PullRequest is { } pr)
+            {
+                <div class="meta pr">@Link(pr.Url, $"draft PR #{pr.Number}") · @Word(pr.State)</div>
+            }
+            <div class="meta cost" title="total_cost_usd as claude -p reports it: on a subscription, an estimate, not a bill">@(job.CostSoFar is { } cost ? $"cost so far: {Money(cost)}" : "cost so far: none yet")</div>
+            <div class="meta">@job.Id · updated @DashboardStatus.Time(job.UpdatedAt)</div>
+
+            <div class="actions">
+                <button class="open" @onclick="() => OpenPanelAsync(job.Id)">Open</button>
+                @if (job.CanApprove)
+                {
+                    <button class="approve" disabled="@_busy" @onclick="() => ApproveAsync(job)">Approve</button>
+                }
+                @if (job.CanRework)
+                {
+                    <button class="rework" disabled="@_busy" @onclick="() => OpenRework(job)">Rework</button>
+                }
+                @if (job.CanCancel)
+                {
+                    <button class="cancel" disabled="@_busy" @onclick="() => AskCancel(job)">Cancel</button>
+                }
+            </div>
+
+            @if (_reworkOpen == job.Id)
+            {
+                <div class="actions rework-form">
+                    <textarea class="note" placeholder="What the builder must change" @bind="_note" @bind:event="oninput"></textarea>
+                    <button class="send-rework" disabled="@_busy" @onclick="() => SendReworkAsync(job)">Send to rework</button>
+                    <button class="close-rework" @onclick="CloseRework">Close</button>
+                </div>
+            }
+            @if (_confirmCancel == job.Id)
+            {
+                <div class="confirm" role="alertdialog">
+                    Cancel @job.Id? Its running process is stopped, its draft PR closed and its worktree removed; its branch is kept,
+                    and its ticket goes back to Todo.
+                    <div class="actions">
+                        <button class="confirm-cancel" disabled="@_busy" @onclick="() => ConfirmCancelAsync(job)">Yes, cancel the job</button>
+                        <button class="dismiss-cancel" @onclick="DismissCancel">No</button>
+                    </div>
+                </div>
+            }
+            @if (_hints.TryGetValue(job.Id, out var hint))
+            {
+                <div class="refusal">@hint</div>
+            }
+            @if (_answers.TryGetValue(job.Id, out var answer))
+            {
+                @Answer(answer)
+            }
+        </article>;
+
+    /// <summary>The answer of the API to an action: a result, or the refusal with its reason and the dependencies not Done.</summary>
+    private RenderFragment Answer(ApiCallResult answer) =>
+        @<div class="@(answer.Succeeded ? "result" : "refusal")" role="status">
+            @answer.Body.Message
+            @if (answer.Body.Dependencies is { } dependencies && dependencies.Any(d => d.Status != ProjectStatus.Done))
+            {
+                <ul class="dependencies">
+                    @foreach (var dependency in dependencies.Where(d => d.Status != ProjectStatus.Done))
+                    {
+                        <li class="dependency">@dependency.DependsOn (@Link(dependency.Ticket, dependency.Ticket)): @(dependency.Status ?? "no Status"), not Done</li>
+                    }
+                </ul>
+            }
+            @if (answer.Body.Decisions is { Count: > 0 } decisions)
+            {
+                <ul class="decisions">
+                    @foreach (var decision in decisions)
+                    {
+                        <li>@decision.Ticket: @decision.Decision@(decision.JobId is { } id ? $" ({id})" : "")</li>
+                    }
+                </ul>
+            }
+            @if (answer.Body.Kept is { Count: > 0 } kept)
+            {
+                <ul class="kept">
+                    @foreach (var item in kept)
+                    {
+                        <li>@item</li>
+                    }
+                </ul>
+            }
+        </div>;
+
+    /// <summary>
+    /// A link only for an http(s) URL: a URL comes from GitHub, Azure DevOps or a ticket, and a <c>javascript:</c> one would run
+    /// in the page when clicked, though Blazor encodes it (§9.2). Anything else is shown as text.
+    /// </summary>
+    private static RenderFragment Link(string? url, string text) =>
+        Uri.TryCreate(url, UriKind.Absolute, out var uri) && (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp)
+            ? @<a href="@uri.AbsoluteUri" target="_blank" rel="noopener noreferrer">@text</a>
+            : @<span>@text</span>;
+
+    // --- actions, through the routes of the CLI (§6) ----------------------------------------------------------------------
+
+    private async Task StartAsync()
+    {
+        var target = _target.Trim();
+        if (target.Length == 0)
+            return;
+        _startResult = await CallAsync(DashboardRoutes.Run, new RunBody(target));
+    }
+
+    private async Task ApproveAsync(JobCard job) =>
+        _answers[job.Id] = await CallAsync(DashboardRoutes.Approve(job.Id));
+
+    private void OpenRework(JobCard job)
+    {
+        _hints.Remove(job.Id);
+        if (_reworkOpen != job.Id)
+            _note = "";
+        _reworkOpen = job.Id;
+    }
+
+    private void CloseRework() => _reworkOpen = null;
+
+    private async Task SendReworkAsync(JobCard job)
+    {
+        // An empty note sends nothing: the API refuses it anyway (400), and a rework without a note tells the builder nothing.
+        if (string.IsNullOrWhiteSpace(_note))
+        {
+            _hints[job.Id] = "The note is empty: write what the builder must change.";
+            return;
+        }
+        _hints.Remove(job.Id);
+        // Verbatim: the note is the person's text, written to review-human.md as typed (ticket 29).
+        var answer = await CallAsync(DashboardRoutes.Rework(job.Id), new ReworkBody(_note));
+        _answers[job.Id] = answer;
+        if (answer.Succeeded)
+        {
+            _reworkOpen = null;
+            _note = "";
+        }
+    }
+
+    /// <summary>Cancel asks first: it kills the run, closes the PR and removes the worktree, and none of it is undone (§7.2).</summary>
+    private void AskCancel(JobCard job) => _confirmCancel = job.Id;
+
+    private void DismissCancel() => _confirmCancel = null;
+
+    private async Task ConfirmCancelAsync(JobCard job)
+    {
+        _confirmCancel = null;
+        _answers[job.Id] = await CallAsync(DashboardRoutes.Cancel(job.Id));
+    }
+
+    /// <summary>One call to the API, then the board read again, so the card shows where the action put the job.</summary>
+    private async Task<ApiCallResult> CallAsync(string path, object? body = null)
+    {
+        _busy = true;
+        try
+        {
+            var answer = await Api.PostAsync(path, body);
+            _board = await Data.GetBoardAsync();
+            if (_detail is not null)
+                await ReloadPanelAsync();
+            return answer;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    // --- the job panel ----------------------------------------------------------------------------------------------------
+
+    private async Task OpenPanelAsync(string jobId)
+    {
+        _detail = await Data.GetJobAsync(jobId);
+        _openFile = null;
+        _fileText = null;
+        if (_detail is { Files.Count: > 0 } detail)
+            await OpenFileAsync(jobId, detail.Files[^1]);
+    }
+
+    private async Task OpenFileAsync(string jobId, string file)
+    {
+        _openFile = file;
+        _fileText = await Data.ReadFileAsync(jobId, file) ?? $"{file} cannot be read.";
+    }
+
+    private async Task ReloadPanelAsync()
+    {
+        if (_detail is null)
+            return;
+        var jobId = _detail.Card.Id;
+        _detail = await Data.GetJobAsync(jobId);
+        if (_openFile is { } file && _detail is not null && _detail.Files.Contains(file))
+            _fileText = await Data.ReadFileAsync(jobId, file) ?? $"{file} cannot be read.";
+    }
+
+    private void ClosePanel()
+    {
+        _detail = null;
+        _openFile = null;
+        _fileText = null;
+    }
+
+    // --- words ------------------------------------------------------------------------------------------------------------
+
+    /// <summary>An enum as the board writes it: <c>needs-human</c>, <c>pr</c>, <c>permission-denied</c>.</summary>
+    private static string Word<T>(T value) where T : struct, Enum => JsonNamingPolicy.KebabCaseLower.ConvertName(value.ToString());
+
+    /// <summary>A verdict as the review files write it: <c>PASS</c>, <c>CHANGES</c>, <c>INVALID</c>, <c>pending</c>.</summary>
+    private static string VerdictWord(Verdict verdict) => verdict == Verdict.Pending ? "pending" : verdict.ToString().ToUpperInvariant();
+
+    /// <summary>A cost, labelled as the estimate it is (feature "Cost and time visible per work item").</summary>
+    private static string Money(decimal cost) => $"${cost.ToString("0.00", CultureInfo.InvariantCulture)} (estimate)";
+
+    private static string WarningText(QuotaWarning warning) =>
+        $"quota warning at {DashboardStatus.Time(warning.At)}: " +
+        (warning.Utilization is { } used ? $"{used.ToString("P0", CultureInfo.InvariantCulture)} used" : "near the limit") +
+        (warning.Holds ? ", above the threshold: no new run starts" : "");
+
+    private static string PollText(Jidota.Poller.PollResult? poll) => poll switch
+    {
+        null => "last poll: none yet",
+        { Skipped: true } => $"last poll: {DashboardStatus.Time(poll.At)}, skipped",
+        _ => $"last poll: {DashboardStatus.Time(poll.At)}",
+    };
+}

@@ -1,5 +1,6 @@
 # 33 — Dashboard: Jobs view and human actions
 
+**Status:** done
 **Depends on:** 25, 31
 **Reference:** ARCHITECTURE.md §2.2 (Local API, dashboard), §6 (Local API: the dashboard calls the
 same routes), §9.2 (HTML in the dashboard), §10 (Dashboard); features "Cost and time visible per
@@ -55,9 +56,9 @@ components can be tested with bUnit (§2.2) against fakes.
 
 ## Acceptance criteria
 
-- [ ] Cards show every job at its stage, live
-- [ ] Jobs that wait for a human show their reason
-- [ ] Running jobs are shown against the limit, and the pause state is visible
-- [ ] Start, approve, rework and cancel use the same routes as the CLI
-- [ ] Cancel asks for a confirmation before calling the API
-- [ ] No ticket or run text is rendered as HTML
+- [x] Cards show every job at its stage, live
+- [x] Jobs that wait for a human show their reason
+- [x] Running jobs are shown against the limit, and the pause state is visible
+- [x] Start, approve, rework and cancel use the same routes as the CLI
+- [x] Cancel asks for a confirmation before calling the API
+- [x] No ticket or run text is rendered as HTML

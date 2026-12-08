@@ -1,5 +1,6 @@
 using Jidota.Hosts;
 using Jidota.Web;
+using Jidota.Web.Dashboard;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -19,21 +20,29 @@ internal static class JidotaHost
     {
         // The empty builder: no appsettings.json, no environment variable nor argument read as configuration. Nothing but
         // the code below decides where the instance listens, whatever folder it is started from (§6: 127.0.0.1 only).
-        var builder = WebApplication.CreateEmptyBuilder(new WebApplicationOptions { ContentRootPath = AppContext.BaseDirectory });
+        // The application is jidota whatever process hosts it (a test host too): the static web assets of the dashboard
+        // (ticket 33) are found by its name, jidota.staticwebassets.*.json.
+        var builder = WebApplication.CreateEmptyBuilder(new WebApplicationOptions
+        {
+            ContentRootPath = AppContext.BaseDirectory,
+            ApplicationName = typeof(JidotaHost).Assembly.GetName().Name,
+        });
         builder.Logging.AddJidotaLogging(logging);
         builder.WebHost.ListenOnLoopback(apiPort);
+        builder.WebHost.UseDashboardAssets();
         ConfigureServices(builder.Services);
         return builder;
     }
 
     /// <summary>
-    /// The instance, with the token check and the routes of the local API (ticket 31). The web server starts after every
-    /// hosted service: the instance lock is held, the jobs recovered and the token written before the first call is answered.
+    /// The instance, with the token check, the routes of the local API (ticket 31) and the dashboard (ticket 33). The web
+    /// server starts after every hosted service: the instance lock is held, the jobs recovered and the token written before
+    /// the first call is answered.
     /// </summary>
     public static WebApplication Build(WebApplicationBuilder builder)
     {
         var app = builder.Build();
-        app.UseLocalApi();
+        app.UseLocalApiAndDashboard();
         return app;
     }
 
@@ -114,6 +123,10 @@ internal static class JidotaHost
         // second `serve`, refused the lock, never replaces the token of the instance that runs), and the status, stop and
         // resume of the instance. Its LocalSecrets and JidotaPaths come from `serve`.
         services.AddLocalApi();
+
+        // Web/ (ticket 33): the Blazor Server dashboard, its jobs query and the client of the API its actions go through. Its
+        // JidotaDatabase, JidotaPaths and JidotaConfig come from `serve`.
+        services.AddDashboard();
 
         // Poller/ (ticket 27): a poll at start, then every poll interval, as a hosted service. One PollerService, so that
         // `jidota status` reads the last poll of the one that runs. Its GitHubProject, JidotaConfig and JidotaDatabase

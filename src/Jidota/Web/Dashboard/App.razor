@@ -1,0 +1,60 @@
+@* The dashboard document (ARCHITECTURE.md §2.2: Blazor Server, live over SignalR). Every page is interactive on the server:
+   prerendered once, then updated over the circuit, with no JavaScript but Blazor's own. *@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <base href="/" />
+    <title>jidota</title>
+    <style>
+        :root { --bg: #f6f7f9; --card: #fff; --line: #dde1e6; --text: #1d232b; --muted: #66707c; --accent: #2f5fd0;
+                --pass: #1f7a3a; --pass-bg: #e3f3e7; --changes: #a4321f; --changes-bg: #fbe7e3; --warn: #8a5a00; --warn-bg: #fff1d6; }
+        body { margin: 0; font: 14px/1.4 system-ui, sans-serif; background: var(--bg); color: var(--text); }
+        header.top { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; padding: 12px 20px; border-bottom: 1px solid var(--line); background: var(--card); }
+        header.top h1 { font-size: 16px; margin: 0; }
+        .pill { padding: 2px 8px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); }
+        .pill.paused, .pill.warning, .pill.stopping { background: var(--warn-bg); color: var(--warn); border-color: transparent; }
+        .start { display: flex; gap: 8px; padding: 12px 20px; }
+        .start input { flex: 1; max-width: 520px; }
+        .attention { margin: 0 20px 12px; padding: 12px; border: 2px solid var(--changes); border-radius: 8px; background: var(--changes-bg); }
+        .attention h2, .col h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; margin: 0 0 8px; display: flex; justify-content: space-between; }
+        .attention .cards { display: flex; flex-wrap: wrap; gap: 12px; }
+        .attention .card { width: 300px; }
+        .board { display: grid; grid-template-columns: repeat(6, minmax(220px, 1fr)); gap: 12px; padding: 0 20px 24px; overflow-x: auto; }
+        .card { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 10px; margin-bottom: 10px; }
+        .card .top { display: flex; justify-content: space-between; color: var(--muted); font-size: 12px; }
+        .card .title { font-weight: 600; margin: 4px 0; }
+        .card .meta { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+        .card .reason { margin-top: 6px; font-weight: 550; color: var(--changes); white-space: pre-wrap; }
+        .badge { padding: 0 6px; border-radius: 8px; background: var(--bg); }
+        .badge.needs-human, .badge.blocked { background: var(--changes-bg); color: var(--changes); }
+        .rounds .round { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; font-size: 12px; }
+        .chip { padding: 0 6px; border-radius: 8px; background: var(--bg); }
+        .chip.PASS { background: var(--pass-bg); color: var(--pass); }
+        .chip.CHANGES, .chip.INVALID { background: var(--changes-bg); color: var(--changes); }
+        .actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+        .actions textarea { width: 100%; min-height: 60px; }
+        .confirm, .refusal, .result { margin-top: 6px; padding: 6px; border-radius: 6px; font-size: 12px; white-space: pre-wrap; }
+        .confirm { background: var(--warn-bg); }
+        .refusal { background: var(--changes-bg); color: var(--changes); }
+        .result { background: var(--pass-bg); color: var(--pass); }
+        .start-result { margin: 0 20px 12px; }
+        .empty { color: var(--muted); }
+        .panel { position: fixed; top: 0; right: 0; bottom: 0; width: min(760px, 100%); background: var(--card); border-left: 1px solid var(--line);
+                 box-shadow: -8px 0 24px rgba(0,0,0,.12); display: flex; flex-direction: column; }
+        .panel header { display: flex; justify-content: space-between; padding: 12px; border-bottom: 1px solid var(--line); }
+        .panel .body { overflow: auto; padding: 12px; }
+        .panel .tabs { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
+        .panel .tabs button.on { background: var(--accent); color: #fff; }
+        .panel pre { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--bg); padding: 10px; border-radius: 6px; }
+        .panel table { border-collapse: collapse; width: 100%; font-size: 12px; }
+        .panel td, .panel th { border-bottom: 1px solid var(--line); padding: 4px; text-align: left; }
+    </style>
+    <HeadOutlet @rendermode="InteractiveServer" />
+</head>
+<body>
+    <Routes @rendermode="InteractiveServer" />
+    <script src="_framework/blazor.web.js"></script>
+</body>
+</html>

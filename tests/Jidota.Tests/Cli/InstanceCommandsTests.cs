@@ -10,9 +10,13 @@ using Jidota.Poller;
 using Jidota.Tests.Poller;
 using Jidota.Tests.Web;
 using Jidota.Web;
+using Jidota.Web.Dashboard;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 
@@ -176,6 +180,9 @@ public sealed class InstanceCommandsTests : IAsyncLifetime
         builder.Services.AddSingleton(new LocalSecrets(_paths));
         builder.Services.AddSingleton(_actions);
         builder.Services.AddSingleton(_instance);
+        // The dashboard (ticket 33) over a fake board: no database here.
+        builder.Services.AddSingleton<IJobsDashboardData>(new FakeDashboardData());
+        builder.Services.AddSingleton(LocalApiTests.Config);
         _app = JidotaHost.Build(builder);
         await _app.StartAsync();
         (LocalApiTests.Config with { ApiPort = new Uri(_app.Urls.Single()).Port }).Save(_paths);
@@ -333,9 +340,31 @@ public sealed class InstanceCommandsTests : IAsyncLifetime
         using var http = new HttpClient(new HttpClientHandler { UseCookies = false });
         using var response = await http.GetAsync(url);
 
-        // The dashboard page is ticket 33: the token is accepted (no 401) and the cookie set.
-        Assert.NotEqual(HttpStatusCode.Unauthorized, response.StatusCode);
+        // The token is accepted, the Jobs view answers (ticket 33), and the cookie is set.
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Contains(response.Headers.GetValues("Set-Cookie"), c => c.StartsWith($"{LocalApi.TokenCookie}=", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task The_instance_serves_the_script_of_the_live_dashboard_behind_the_token()
+    {
+        var token = new LocalSecrets(_paths).ReadApiToken()!;
+        using var http = new HttpClient(new HttpClientHandler { UseCookies = false }) { BaseAddress = new Uri(_app.Urls.Single()) };
+
+        using var page = new HttpRequestMessage(HttpMethod.Get, "/");
+        page.Headers.Add("Cookie", $"{LocalApi.TokenCookie}={token}");
+        using var html = await http.SendAsync(page);
+        using var script = new HttpRequestMessage(HttpMethod.Get, "/_framework/blazor.web.js");
+        script.Headers.Add("Cookie", $"{LocalApi.TokenCookie}={token}");
+        using var js = await http.SendAsync(script);
+        using var without = await http.GetAsync("/_framework/blazor.web.js");
+
+        // Ticket 33: the page loads Blazor's script, which opens the SignalR circuit the live updates come through.
+        Assert.Contains("_framework/blazor.web.js", await html.Content.ReadAsStringAsync());
+        Assert.Equal(HttpStatusCode.OK, js.StatusCode);
+        Assert.Equal("text/javascript", js.Content.Headers.ContentType?.MediaType);
+        Assert.NotEmpty(await js.Content.ReadAsStringAsync());
+        Assert.Equal(HttpStatusCode.Unauthorized, without.StatusCode);
     }
 
     [Fact]
@@ -401,13 +430,23 @@ public sealed class ServeCommandTests : IDisposable
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddSingleton(Substitute.For<IHostApplicationLifetime>());
+        // What the web host gives the dashboard's services (ticket 33): its configuration and its environment.
+        services.AddSingleton<IConfiguration>(new ConfigurationBuilder().Build());
+        var environment = Substitute.For<IWebHostEnvironment>();
+        environment.WebRootFileProvider.Returns(new NullFileProvider());
+        services.AddSingleton(environment);
+        services.AddSingleton<IHostEnvironment>(environment);
         JidotaHost.ConfigureServices(services);
 
         ServeCommand.AddConfiguration(services, paths, LocalApiTests.Config);
 
         using var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true });
         var hosted = provider.GetServices<IHostedService>().Select(s => s.GetType()).ToList();
-        Assert.Equal([typeof(InstanceService), typeof(ApiTokenService), typeof(PollerService)], hosted);
+        // The data protection of the dashboard (ticket 33) between them: its keys are in memory (DashboardSetup).
+        Assert.Equal([typeof(InstanceService), typeof(ApiTokenService), typeof(PollerService)],
+            hosted.Where(type => type.Namespace?.StartsWith("Jidota", StringComparison.Ordinal) == true));
+        Assert.NotNull(provider.GetRequiredService<IJobsDashboardData>());
+        Assert.NotNull(provider.GetRequiredService<ILocalApiClient>());
         Assert.NotNull(provider.GetRequiredService<IHumanActions>());
         Assert.NotNull(provider.GetRequiredService<IInstanceControl>());
         Assert.NotNull(provider.GetRequiredService<AgentLauncher>());
