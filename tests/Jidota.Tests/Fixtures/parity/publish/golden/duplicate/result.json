@@ -1,0 +1,6 @@
+{
+  "exit": 2,
+  "stdout": "",
+  "stderr": "error: specs/demo/tickets/B.md: duplicate id T1\n",
+  "calls": []
+}

@@ -1,0 +1,6 @@
+{
+  "exit": 1,
+  "stdout": "",
+  "stderr": "error: 'gh' not found on PATH\n",
+  "calls": []
+}

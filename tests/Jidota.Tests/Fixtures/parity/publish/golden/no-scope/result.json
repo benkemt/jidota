@@ -1,0 +1,6 @@
+{
+  "exit": 2,
+  "stdout": "",
+  "stderr": "error: specs/demo/spec.md: no '(scope)' item in sources\n",
+  "calls": []
+}

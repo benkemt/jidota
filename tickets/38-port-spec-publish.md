@@ -1,5 +1,6 @@
 # 38 — Port `publish_github.py` to `jidota spec publish`, destination from the configuration
 
+**Status:** done
 **Depends on:** 04, 05, 09
 **Reference:** ARCHITECTURE.md §4 (Spec/), §5 (Configuration), §6 (Commands, Compatibility), §12
 (Invariant 12); features (decisions: one configuration; "JidoTa operated from one command")
@@ -59,7 +60,7 @@ configured destination.
 
 ## Acceptance criteria
 
-- [ ] The destination is always the jidota configuration; no config → error before any read
-- [ ] A partial publication resumes without duplicates
-- [ ] Titles, sub-issue links, Project adds and file updates match the Python script
-- [ ] The chosen reading of the contradiction is recorded in ARCHITECTURE.md
+- [x] The destination is always the jidota configuration; no config → error before any read
+- [x] A partial publication resumes without duplicates
+- [x] Titles, sub-issue links, Project adds and file updates match the Python script
+- [x] The chosen reading of the contradiction is recorded in ARCHITECTURE.md

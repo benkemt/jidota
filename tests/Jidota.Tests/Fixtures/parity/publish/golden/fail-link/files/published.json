@@ -1,0 +1,22 @@
+{
+  "repo": "benkemt/demo-specs",
+  "project": "benkemt/2",
+  "tickets": {
+    "T1": {
+      "url": "https://github.com/benkemt/demo-specs/issues/102",
+      "number": 102,
+      "linked": true,
+      "in_project": true
+    },
+    "T2": {
+      "url": "https://github.com/benkemt/demo-specs/issues/103",
+      "number": 103,
+      "linked": false
+    }
+  },
+  "spec": {
+    "url": "https://github.com/benkemt/demo-specs/issues/101",
+    "number": 101,
+    "in_project": true
+  }
+}

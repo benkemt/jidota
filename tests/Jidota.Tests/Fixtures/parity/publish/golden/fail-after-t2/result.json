@@ -1,0 +1,161 @@
+{
+  "exit": 1,
+  "stdout": "spec: https://github.com/benkemt/demo-specs/issues/101\nT1: https://github.com/benkemt/demo-specs/issues/102\nT2: https://github.com/benkemt/demo-specs/issues/103\n",
+  "stderr": "error: gh issue create -R failed: HTTP 422: Validation Failed (https://api.github.com/repos/benkemt/demo-specs/issues)\n",
+  "calls": [
+    {
+      "argv": [
+        "issue",
+        "create",
+        "-R",
+        "benkemt/demo-specs",
+        "--title",
+        "Spec ADO #1084, #1086 — Export orders as CSV",
+        "--body-file",
+        "<body-file>"
+      ],
+      "body": "```yaml\nsources:\n  - ADO #1084 (scope): Export orders\n  - ADO #1086 (scope): Download button\n  - docs/export.md (context): Export rules; the column list\nchild_specs: []\ncode_repo: https://github.com/benkemt/demo-app.git\nbase_commit: 1a2b3c4\n```\n\n## Outcome and scope\n- Operators download the orders of one day as a CSV file, from the orders page.\n- Non-goals: other formats; scheduled exports.\n\n## Required behavior\n\n| Situation | Expected result |\n|---|---|\n| Day with orders | A CSV file, one row per order, with the columns of `docs/export.md` |\n| Day without order | A CSV file with the header only |\n\n## Acceptance criteria\n- AC-1 The file opens in Excel with accents intact (é, ü, —).\n",
+      "exit": 0,
+      "stdout": "https://github.com/benkemt/demo-specs/issues/101\n",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "project",
+        "item-add",
+        "2",
+        "--owner",
+        "benkemt",
+        "--url",
+        "https://github.com/benkemt/demo-specs/issues/101"
+      ],
+      "exit": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "issue",
+        "create",
+        "-R",
+        "benkemt/demo-specs",
+        "--title",
+        "CSV writer for orders",
+        "--body-file",
+        "<body-file>"
+      ],
+      "body": "```yaml\nid: T1\nparent_spec: https://github.com/benkemt/demo-specs/issues/101\ndepends_on: []\ncode_repo: https://github.com/benkemt/demo-app.git\nbase_commit: 1a2b3c4\nstart_branch: main\ntouches: [src/Orders/CsvWriter.cs]\n```\n\n### What are we building?\nA writer that turns a list of orders into CSV text, UTF-8 with a BOM.\n\n### Done when\n- [new] An empty list gives the header row only (AC-1).\n",
+      "exit": 0,
+      "stdout": "https://github.com/benkemt/demo-specs/issues/102\n",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "api",
+        "repos/benkemt/demo-specs/issues/102",
+        "--jq",
+        ".id"
+      ],
+      "exit": 0,
+      "stdout": "4000000102\n",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "api",
+        "-X",
+        "POST",
+        "repos/benkemt/demo-specs/issues/101/sub_issues",
+        "-F",
+        "sub_issue_id=4000000102"
+      ],
+      "exit": 0,
+      "stdout": "{\"id\":1,\"number\":1}\n",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "project",
+        "item-add",
+        "2",
+        "--owner",
+        "benkemt",
+        "--url",
+        "https://github.com/benkemt/demo-specs/issues/102"
+      ],
+      "exit": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "issue",
+        "create",
+        "-R",
+        "benkemt/demo-specs",
+        "--title",
+        "Export endpoint",
+        "--body-file",
+        "<body-file>"
+      ],
+      "body": "```yaml\nid: T2\nparent_spec: https://github.com/benkemt/demo-specs/issues/101\ndepends_on: [T1]\ncode_repo: https://github.com/benkemt/demo-app.git\nbase_commit: 1a2b3c4\nstart_branch: main\ntouches: [src/Orders/ExportController.cs]\n```\n\n### What are we building?\n`GET /orders/export?day=2026-12-08` returns the CSV of that day; a price of $1 stays \"$1\".\n",
+      "exit": 0,
+      "stdout": "https://github.com/benkemt/demo-specs/issues/103\n",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "api",
+        "repos/benkemt/demo-specs/issues/103",
+        "--jq",
+        ".id"
+      ],
+      "exit": 0,
+      "stdout": "4000000103\n",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "api",
+        "-X",
+        "POST",
+        "repos/benkemt/demo-specs/issues/101/sub_issues",
+        "-F",
+        "sub_issue_id=4000000103"
+      ],
+      "exit": 0,
+      "stdout": "{\"id\":1,\"number\":1}\n",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "project",
+        "item-add",
+        "2",
+        "--owner",
+        "benkemt",
+        "--url",
+        "https://github.com/benkemt/demo-specs/issues/103"
+      ],
+      "exit": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "issue",
+        "create",
+        "-R",
+        "benkemt/demo-specs",
+        "--title",
+        "Download button on the orders page",
+        "--body-file",
+        "<body-file>"
+      ],
+      "body": "```yaml\nid: T10\ndepends_on: [T2]\ncode_repo: https://github.com/benkemt/demo-app.git\nbase_commit: 1a2b3c4\nstart_branch: main\ntouches: [web/orders.html]\nparent_spec: https://github.com/benkemt/demo-specs/issues/101\n```\n\n### What are we building?\nA button next to the date picker that downloads the export.\n",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "HTTP 422: Validation Failed (https://api.github.com/repos/benkemt/demo-specs/issues)\n"
+    }
+  ]
+}

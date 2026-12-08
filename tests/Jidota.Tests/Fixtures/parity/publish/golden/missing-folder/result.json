@@ -1,0 +1,6 @@
+{
+  "exit": 2,
+  "stdout": "",
+  "stderr": "error: specs/demo/spec.md not found\n",
+  "calls": []
+}

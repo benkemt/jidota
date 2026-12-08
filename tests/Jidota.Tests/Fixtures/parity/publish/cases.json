@@ -1,0 +1,60 @@
+{
+  "repo": "benkemt/demo-specs",
+  "project": "benkemt/2",
+  "cases": [
+    { "name": "publish", "folder": "demo", "args": ["specs/demo"] },
+    { "name": "dry-run", "folder": "demo", "args": ["specs/demo", "--dry-run"] },
+    { "name": "target", "args": ["--target"] },
+    { "name": "target-folder", "from": "publish", "args": ["--target", "specs/demo"] },
+    { "name": "republish", "from": "publish", "args": ["specs/demo"] },
+    {
+      "name": "fail-after-t2", "folder": "demo", "args": ["specs/demo"],
+      "failures": [
+        { "argv": ["issue", "create", "-R", "benkemt/demo-specs", "--title", "Download button on the orders page"], "exit": 1,
+          "stderr": "HTTP 422: Validation Failed (https://api.github.com/repos/benkemt/demo-specs/issues)\n" }
+      ]
+    },
+    { "name": "resume", "from": "fail-after-t2", "firstIssue": 104, "args": ["specs/demo"] },
+    { "name": "dry-run-partial", "from": "fail-after-t2", "args": ["specs/demo", "--dry-run"] },
+    {
+      "name": "fail-link", "folder": "demo", "args": ["specs/demo"],
+      "failures": [
+        { "argv": ["api", "-X", "POST", "repos/benkemt/demo-specs/issues/101/sub_issues", "-F", "sub_issue_id=4000000103"], "exit": 1,
+          "stderr": "gh: Validation Failed (HTTP 422)\n{\"message\":\"Validation Failed\"}\n" }
+      ]
+    },
+    { "name": "resume-link", "from": "fail-link", "firstIssue": 104, "args": ["specs/demo"] },
+    {
+      "name": "already-in-project", "folder": "demo", "args": ["specs/demo"],
+      "failures": [
+        { "argv": ["project", "item-add", "2", "--owner", "benkemt", "--url", "https://github.com/benkemt/demo-specs/issues/103"], "exit": 1,
+          "stderr": "Content already exists in this project\n" }
+      ]
+    },
+    {
+      "name": "project-scope", "folder": "demo", "args": ["specs/demo"],
+      "failures": [
+        { "argv": ["project", "item-add", "2", "--owner", "benkemt"], "exit": 1,
+          "stderr": "error: your authentication token is missing required scopes [read:project project]\nTo request it, run:  gh auth refresh -s read:project\n" }
+      ]
+    },
+    {
+      "name": "repo-mismatch", "folder": "demo", "args": ["specs/demo"],
+      "files": { "published.json": "{\n  \"repo\": \"benkemt/other\",\n  \"project\": \"benkemt/2\",\n  \"tickets\": {}\n}\n" }
+    },
+    {
+      "name": "target-mismatch", "folder": "demo", "args": ["--target", "specs/demo"],
+      "files": { "published.json": "{\"repo\": \"benkemt/other\"}" }
+    },
+    { "name": "gh-missing", "folder": "demo", "args": ["specs/demo"], "notOnPath": ["gh"] },
+    { "name": "mixed-scope", "folder": "mixed-scope", "args": ["specs/demo", "--dry-run"] },
+    { "name": "no-scope", "folder": "no-scope", "args": ["specs/demo"] },
+    { "name": "no-spec", "folder": "no-spec", "args": ["specs/demo"] },
+    { "name": "no-tickets", "folder": "no-tickets", "args": ["specs/demo"] },
+    { "name": "no-id", "folder": "no-id", "args": ["specs/demo"] },
+    { "name": "duplicate", "folder": "duplicate", "args": ["specs/demo"] },
+    { "name": "no-title", "folder": "no-title", "args": ["specs/demo"] },
+    { "name": "spec-no-title", "folder": "spec-no-title", "args": ["specs/demo"] },
+    { "name": "missing-folder", "args": ["specs/demo"] }
+  ]
+}

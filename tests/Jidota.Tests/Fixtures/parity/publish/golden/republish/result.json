@@ -1,0 +1,22 @@
+{
+  "exit": 0,
+  "stdout": "done: https://github.com/benkemt/demo-specs/issues/101 with 3 sub-issues, all in project benkemt/2\n",
+  "stderr": "",
+  "calls": [
+    {
+      "argv": [
+        "issue",
+        "edit",
+        "101",
+        "-R",
+        "benkemt/demo-specs",
+        "--body-file",
+        "<body-file>"
+      ],
+      "body": "```yaml\nsources:\n  - ADO #1084 (scope): Export orders\n  - ADO #1086 (scope): Download button\n  - docs/export.md (context): Export rules; the column list\nchild_specs: [https://github.com/benkemt/demo-specs/issues/102, https://github.com/benkemt/demo-specs/issues/103, https://github.com/benkemt/demo-specs/issues/104]\ncode_repo: https://github.com/benkemt/demo-app.git\nbase_commit: 1a2b3c4\n```\n\n## Outcome and scope\n- Operators download the orders of one day as a CSV file, from the orders page.\n- Non-goals: other formats; scheduled exports.\n\n## Required behavior\n\n| Situation | Expected result |\n|---|---|\n| Day with orders | A CSV file, one row per order, with the columns of `docs/export.md` |\n| Day without order | A CSV file with the header only |\n\n## Acceptance criteria\n- AC-1 The file opens in Excel with accents intact (é, ü, —).\n",
+      "exit": 0,
+      "stdout": "https://github.com/benkemt/demo-specs/issues/101\n",
+      "stderr": ""
+    }
+  ]
+}

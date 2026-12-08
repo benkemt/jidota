@@ -151,6 +151,18 @@ internal sealed class CliRetry
 
     private static readonly ResiliencePropertyKey<string> CommandKey = new("jidota.command");
 
+    /// <summary>
+    /// One attempt, classified as <see cref="RunAsync"/> classifies it: for a call that must not be made twice, such as
+    /// creating an issue, where a 5xx or a timeout may come after GitHub created it (ticket 38).
+    /// </summary>
+    public async Task<CliOutcome> RunOnceAsync(ProcessRequest request, CancellationToken cancellationToken = default)
+    {
+        var result = await _runner.RunAsync(request, cancellationToken).ConfigureAwait(false);
+        return CliErrors.Classify(result) is { } kind
+            ? new CliOutcome(result, new CliFailure(kind, CliErrors.Message(result)))
+            : new CliOutcome(result, null);
+    }
+
     public async Task<CliOutcome> RunAsync(ProcessRequest request, CancellationToken cancellationToken = default)
     {
         var context = ResilienceContextPool.Shared.Get(cancellationToken);

@@ -1,0 +1,6 @@
+{
+  "exit": 1,
+  "stdout": "",
+  "stderr": "error: this folder was published to benkemt/other, not benkemt/demo-specs\n",
+  "calls": []
+}

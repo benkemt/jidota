@@ -1,0 +1,6 @@
+{
+  "exit": 2,
+  "stdout": "",
+  "stderr": "error: specs/demo/tickets/T1.md: no 'id' in the yaml block\n",
+  "calls": []
+}

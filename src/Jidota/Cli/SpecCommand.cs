@@ -14,7 +14,7 @@ internal sealed class PortedScriptCommand(string name, string description) : Com
 
 /// <summary>
 /// <c>jidota spec</c>: the scripts of the spec factory skill. <c>fetch</c> is <c>fetch_source.py</c> (ticket 36), <c>graph</c>
-/// is <c>ticket_graph.py</c> (ticket 37); <c>publish</c> is added by ticket 38.
+/// is <c>ticket_graph.py</c> (ticket 37), <c>publish</c> is <c>publish_github.py</c> (ticket 38).
 /// </summary>
 internal static class SpecCommand
 {
@@ -25,7 +25,55 @@ internal static class SpecCommand
         var spec = new Command("spec", "The spec factory scripts, run by the spec factory skill in the owner's working copy.");
         spec.Subcommands.Add(Fetch(services));
         spec.Subcommands.Add(Graph(services));
+        spec.Subcommands.Add(Publish(services));
         return spec;
+    }
+
+    /// <summary>
+    /// <c>jidota spec publish --target [folder]</c>, <c>jidota spec publish &lt;folder&gt; [--dry-run]</c>: the arguments of
+    /// <c>publish_github.py</c> but <c>--repo</c> and <c>--project</c>. The destination is the jidota configuration only, so
+    /// <c>config.json</c> must exist (<c>jidota init</c>); no running instance is needed. Logs nothing, as <c>fetch</c>.
+    /// </summary>
+    private static Command Publish(SpecServices services)
+    {
+        var folder = new Argument<string?>("folder") { Description = "spec folder, e.g. specs/ado-886", Arity = ArgumentArity.ZeroOrOne };
+        var dryRun = new Option<bool>("--dry-run") { Description = "show what would be created, change nothing" };
+        var target = new Option<bool>("--target") { Description = "print the destination repo and project, change nothing" };
+        // Accepted by the parser only to be refused with a message that says where the destination comes from: the script
+        // took them, the features say the destination is the jidota configuration (ARCHITECTURE.md §6 Compatibility).
+        var repo = new Option<string>("--repo") { Hidden = true };
+        var project = new Option<string>("--project") { Hidden = true };
+        var publish = new PortedScriptCommand("publish",
+            "Publish specs/<slug>/spec.md and specs/<slug>/tickets/*.md as GitHub issues, to the issues repository and the " +
+            "Project of the jidota configuration (run `jidota init` first). The spec becomes one issue; every ticket becomes an " +
+            "issue attached to it as a sub-issue and added to the Project. parent_spec and key are set in each ticket, " +
+            "child_specs in the spec; every created issue is recorded in published.json, so a second run after a partial " +
+            "failure creates only what is missing. Exit codes: 0 published, 1 GitHub or CLI error, 2 invalid spec folder.")
+        {
+            folder, dryRun, target, repo, project,
+        };
+        publish.SetAction(async (parse, cancellationToken) =>
+        {
+            var (output, error) = (parse.InvocationConfiguration.Output, parse.InvocationConfiguration.Error);
+            if (ReferenceEquals(output, Console.Out) || ReferenceEquals(error, Console.Error))
+            {
+                // Titles hold "—" and the spec's own text: UTF-8 on the console, as the script reconfigures stdout.
+                Console.OutputEncoding = new System.Text.UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
+                (output, error) = (Console.Out, Console.Error);
+            }
+            var paths = services.Paths();
+            foreach (var refused in new[] { repo, project }.Where(option => parse.GetResult(option) is not null))
+            {
+                // A bad argument, as argparse would treat an option it does not know: exit 2, before anything is read.
+                await error.WriteLineAsync($"error: {refused.Name} is not accepted: specs are published to the issues repository " +
+                                           $"and the Project of the jidota configuration ({paths.ConfigFile}); change them with " +
+                                           "`jidota init`.").ConfigureAwait(false);
+                return SpecPublish.BadArgument;
+            }
+            return await SpecPublish.RunAsync(parse.GetValue(folder), parse.GetValue(target), parse.GetValue(dryRun), paths,
+                new SpecPublisher(services.Retry()), output, error, services.WorkingDirectory, cancellationToken).ConfigureAwait(false);
+        });
+        return publish;
     }
 
     /// <summary>
@@ -99,10 +147,13 @@ internal static class SpecCommand
     }
 }
 
-/// <summary>The CLIs, the clock and the working directory of the <c>spec</c> subcommands.</summary>
+/// <summary>The CLIs, the clock, the working directory and the data folder of the <c>spec</c> subcommands.</summary>
 /// <param name="WorkingDirectory">What relative paths are under; <c>null</c> is the current directory.</param>
 internal sealed record SpecServices(Func<CliRetry> Retry, TimeProvider Time, string? WorkingDirectory)
 {
+    /// <summary>The data folder whose <c>config.json</c> gives the destination of <c>publish</c> (ticket 38).</summary>
+    public Func<JidotaPaths> Paths { get; init; } = () => JidotaPaths.Default;
+
     public static SpecServices Default { get; } = new(() =>
     {
         var runner = new ProcessRunner(NullLogger<ProcessRunner>.Instance);

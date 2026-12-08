@@ -7,7 +7,7 @@ namespace Jidota.Cli;
 /// The root command `jidota`. One System.CommandLine parser for jidota and all its subcommands
 /// (ARCHITECTURE.md §2.2). Subcommands: <c>init</c> (ticket 13); <c>start</c>, <c>stop</c>, <c>status</c>, <c>resume</c>,
 /// <c>run</c>, <c>approve</c>, <c>rework</c>, <c>cancel</c>, <c>clean</c> and the internal <c>serve</c> (ticket 32); <c>spec fetch</c>
-/// (ticket 36); the others are added by tickets 37–41.
+/// (ticket 36), <c>spec graph</c> (ticket 37), <c>spec publish</c> (ticket 38); the others are added by tickets 39–41.
 /// </summary>
 internal static class JidotaCommand
 {
@@ -24,7 +24,7 @@ internal static class JidotaCommand
             root.Subcommands.Add(command);
         root.Subcommands.Add(CleanCommand.Create(paths));
         root.Subcommands.Add(ServeCommand.Create(paths));
-        root.Subcommands.Add(SpecCommand.Create());
+        root.Subcommands.Add(SpecCommand.Create(SpecServices.Default with { Paths = paths }));
         return root;
     }
 

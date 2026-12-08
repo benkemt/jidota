@@ -1,0 +1,6 @@
+{
+  "exit": 0,
+  "stdout": "repo: benkemt/demo-specs\nproject: benkemt/2\nspec: exists https://github.com/benkemt/demo-specs/issues/101 — Spec ADO #1084, #1086 — Export orders as CSV\nT1: exists https://github.com/benkemt/demo-specs/issues/102 — CSV writer for orders\nT2: exists https://github.com/benkemt/demo-specs/issues/103 — Export endpoint\nT10: create — Download button on the orders page\n",
+  "stderr": "",
+  "calls": []
+}

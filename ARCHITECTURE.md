@@ -405,6 +405,18 @@ Exit codes 0 to 5 keep the meaning they have in `factory.py`.
 script, because the `SKILL.md` files of the interactive skills route on them. The local API has a
 single client version, the one installed with it; it is not versioned.
 
+**Decided (2026-12-08, ticket 38)** — one exception, for the destination of `jidota spec publish`:
+the features say it comes from the jidota configuration, "not from `--repo` / `--project`,
+`published.json` or `~/.claude/spec-factory.json`", which the script's own inputs contradict. The
+features win. The destination is the Project and the issues repository of `config.json`, and
+nothing else: no `config.json` is an error that says to run `jidota init` (exit 1), before the
+folder is read; `--repo` and `--project` are refused with a message naming the configuration
+(exit 2, a bad argument as `argparse` gives it); `~/.claude/spec-factory.json` and the current
+repository's remote are not read. `published.json` is kept, for resumption only: a folder it says
+was published to another repository than the configured one is refused (`this folder was
+published to <repo>, not <configured repo>`, exit 1). Every other input, output and exit code of
+`publish_github.py` is kept.
+
 ---
 
 ## 7. Failure and recovery
@@ -716,7 +728,9 @@ A change that breaks one of these is a defect, however convenient it looks.
    working copy it did not create.
 10. A worktree with uncommitted changes is never removed.
 11. No secret appears in the database, the logs, a PR body or the dashboard.
-12. The ported subcommands keep the inputs, outputs and exit codes of the scripts they replace.
+12. The ported subcommands keep the inputs, outputs and exit codes of the scripts they replace,
+    but the destination of `jidota spec publish`, which is the jidota configuration (§6
+    Compatibility).
 13. Every agent run is started with `--permission-prompts none`, `--setting-sources user` and
     `--strict-mcp-config`, and never with `--dangerously-skip-permissions` while runs are not
     isolated.
