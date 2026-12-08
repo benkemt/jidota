@@ -50,6 +50,20 @@
         .panel pre { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--bg); padding: 10px; border-radius: 6px; }
         .panel table { border-collapse: collapse; width: 100%; font-size: 12px; }
         .panel td, .panel th { border-bottom: 1px solid var(--line); padding: 4px; text-align: left; }
+        nav.views { display: flex; gap: 12px; padding: 8px 20px; background: var(--card); border-bottom: 1px solid var(--line); }
+        nav.views a { color: var(--accent); text-decoration: none; }
+        nav.views a.active { font-weight: 650; text-decoration: underline; }
+        .spending, .trend { padding: 12px 20px; }
+        table.tree, table.trend-table { border-collapse: collapse; width: 100%; background: var(--card); }
+        table.tree td, table.tree th, table.trend-table td, table.trend-table th { border-bottom: 1px solid var(--line); padding: 4px 8px; text-align: left; vertical-align: top; }
+        tr.grand-total { background: var(--bg); }
+        tr.level-1 td:first-child { padding-left: 28px; }
+        tr.level-2 td:first-child { padding-left: 48px; }
+        tr.level-3 td:first-child { padding-left: 68px; }
+        tr.level-4 td:first-child { padding-left: 88px; color: var(--muted); }
+        button.expand { width: 22px; }
+        .shared { margin-left: 6px; padding: 0 6px; border-radius: 8px; background: var(--warn-bg); color: var(--warn); font-size: 12px; }
+        .trend button.on { background: var(--accent); color: #fff; }
     </style>
     <HeadOutlet @rendermode="InteractiveServer" />
 </head>

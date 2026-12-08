@@ -1,7 +1,7 @@
 @* The pages of the dashboard (ticket 33: Jobs; 34: Spending; 35: Run). *@
 <Router AppAssembly="typeof(Routes).Assembly">
     <Found Context="route">
-        <RouteView RouteData="route" />
+        <RouteView RouteData="route" DefaultLayout="typeof(MainLayout)" />
     </Found>
     <NotFound>
         <p>No such page.</p>

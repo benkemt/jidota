@@ -252,8 +252,9 @@ internal sealed class DashboardFactory(JidotaPaths paths, IJobsDashboardData dat
                 services.AddDashboard();
                 services.AddSingleton(Substitute.For<IHumanActions>());
                 services.AddSingleton(Substitute.For<IInstanceControl>());
-                // The fake wins over the registration of AddDashboard: the last one is the one resolved.
+                // The fakes win over the registrations of AddDashboard: the last one is the one resolved.
                 services.AddSingleton(data);
+                services.AddSingleton<ISpendingData>(new FakeSpendingData());
             })
             .Configure(app => app.UseLocalApiAndDashboard()));
 }
@@ -305,6 +306,23 @@ public sealed class DashboardPageTests : IDisposable
             Assert.Equal(HttpStatusCode.Unauthorized, wrong.StatusCode);
             Assert.Equal(HttpStatusCode.OK, with.StatusCode);
             Assert.Contains("running 0 / 3", await with.Content.ReadAsStringAsync());
+        }
+    }
+
+    [Fact]
+    public async Task The_spending_page_without_the_cookie_is_401_and_with_it_200()
+    {
+        var (client, token) = Started();
+        using (client)
+        {
+            using var without = await client.SendAsync(Page("/spending"));
+            using var with = await client.SendAsync(Page("/spending", token));
+
+            Assert.Equal(HttpStatusCode.Unauthorized, without.StatusCode);
+            Assert.Equal(HttpStatusCode.OK, with.StatusCode);
+            var html = await with.Content.ReadAsStringAsync();
+            Assert.Contains("an estimate, not a bill", html);
+            Assert.Contains("href=\"spending\"", html);
         }
     }
 

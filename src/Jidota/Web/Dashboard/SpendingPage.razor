@@ -1,0 +1,180 @@
+@page "/spending"
+@inject ISpendingData Data
+
+@*
+    The Spending view (ARCHITECTURE.md §10 Dashboard: what a work item cost; ticket 34): cost, tokens and time per work item,
+    ticket, job and agent, down to each run, and their trend. Every cost is labelled as the estimate it is; a cost also counted
+    under another work item is marked shared; a run that did not finish shows "no cost", never $0.00. Every text is written
+    with @ (Blazor encodes it, §9.2).
+
+    One component, with its rows as render fragments: the models are internal to the tool, and a child component would need
+    them as public parameters.
+*@
+
+<PageTitle>jidota — spending</PageTitle>
+
+<header class="top">
+    <h1>jidota — spending</h1>
+    <span class="meta" id="estimate-note">Costs are the total_cost_usd that claude -p reports: on a subscription, an estimate, not a bill.</span>
+</header>
+
+@if (_report is { } report)
+{
+    <section class="spending">
+        <table class="tree">
+            <thead>
+                <tr><th></th><th>cost</th><th>tokens in / out / cache write / cache read</th><th>time (wall-clock / API)</th><th>runs</th></tr>
+            </thead>
+            <tbody>
+                <tr class="grand-total" data-level="total">
+                    <td><strong>Total</strong> <span class="meta">every run once, shared costs included once</span></td>
+                    @Cells(report.GrandTotal, shared: false)
+                </tr>
+                @foreach (var item in report.WorkItems)
+                {
+                    var itemKey = "w:" + (item.ItemId ?? "");
+                    <tr class="level-0" data-level="work-item" data-key="@itemKey">
+                        <td>@Toggle(itemKey) @WorkItemLabel(item)</td>
+                        @Cells(item.Totals, item.Shared)
+                    </tr>
+                    @if (_open.Contains(itemKey))
+                    {
+                        foreach (var ticket in item.Tickets)
+                        {
+                            var ticketKey = itemKey + "|t:" + ticket.TicketUrl;
+                            <tr class="level-1" data-level="ticket" data-key="@ticketKey">
+                                <td>@Toggle(ticketKey) @ticket.TicketId — @Link(ticket.TicketUrl, ticket.Title)</td>
+                                @Cells(ticket.Totals, ticket.Shared)
+                            </tr>
+                            @if (_open.Contains(ticketKey))
+                            {
+                                foreach (var job in ticket.Jobs)
+                                {
+                                    var jobKey = ticketKey + "|j:" + job.JobId;
+                                    <tr class="level-2" data-level="job" data-key="@jobKey">
+                                        <td>@Toggle(jobKey) @job.JobId <span class="meta">@Word(job.Stage)</span></td>
+                                        @Cells(job.Totals, job.Shared)
+                                    </tr>
+                                    @if (_open.Contains(jobKey))
+                                    {
+                                        foreach (var agent in job.Agents)
+                                        {
+                                            <tr class="level-3" data-level="agent" data-key="@(jobKey + "|a:" + agent.Agent)">
+                                                <td>@agent.Agent</td>
+                                                @Cells(agent.Totals, job.Shared)
+                                            </tr>
+                                            foreach (var run in agent.Runs)
+                                            {
+                                                <tr class="level-4" data-level="run" data-run="@run.RunId">
+                                                    <td>run @run.RunId <span class="meta">round @run.Round, attempt @run.Attempt, @Word(run.EndStatus), @DashboardStatus.Time(run.StartedAt)</span></td>
+                                                    @Cells(run.Totals, job.Shared)
+                                                </tr>
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            </tbody>
+        </table>
+        @if (report.WorkItems.Count == 0)
+        {
+            <p class="empty">No job yet.</p>
+        }
+    </section>
+
+    <section class="trend">
+        <h2>Trend</h2>
+        <div class="actions">
+            <button id="trend-day" class="@(_period == TrendPeriod.Day ? "on" : null)" @onclick="() => TrendAsync(TrendPeriod.Day)">Per day</button>
+            <button id="trend-week" class="@(_period == TrendPeriod.Week ? "on" : null)" @onclick="() => TrendAsync(TrendPeriod.Week)">Per week</button>
+        </div>
+        <table class="trend-table" data-period="@Word(_period)">
+            <thead>
+                <tr><th>@(_period == TrendPeriod.Day ? "day (UTC)" : "week from (UTC)")</th><th>cost</th><th>tokens in / out / cache write / cache read</th><th>time (wall-clock / API)</th><th>runs</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var point in _trend)
+                {
+                    <tr data-period-start="@point.Start.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)">
+                        <td>@point.Start.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)</td>
+                        @Cells(point.Totals, shared: false)
+                    </tr>
+                }
+            </tbody>
+        </table>
+        @if (_trend.Count == 0)
+        {
+            <p class="empty">No run yet.</p>
+        }
+    </section>
+}
+else
+{
+    <p class="empty">Loading…</p>
+}
+
+@code {
+    private SpendingReport? _report;
+    private IReadOnlyList<TrendPoint> _trend = [];
+    private TrendPeriod _period = TrendPeriod.Day;
+    private readonly HashSet<string> _open = new(StringComparer.Ordinal);
+
+    protected override async Task OnInitializedAsync()
+    {
+        _report = await Data.GetReportAsync();
+        _trend = await Data.GetTrendAsync(_period);
+    }
+
+    private async Task TrendAsync(TrendPeriod period)
+    {
+        _period = period;
+        _trend = await Data.GetTrendAsync(period);
+    }
+
+    private void Flip(string key)
+    {
+        if (!_open.Remove(key))
+            _open.Add(key);
+    }
+
+    private RenderFragment Toggle(string key) =>
+        @<button class="expand" data-expand="@key" @onclick="() => Flip(key)">@(_open.Contains(key) ? "−" : "+")</button>;
+
+    /// <summary>The cells of one row: cost (labelled, marked shared), tokens, time, runs.</summary>
+    private static RenderFragment Cells(Totals totals, bool shared) =>
+        @<text>
+            <td class="cost">
+                @CostText(totals)
+                @if (shared && totals.Cost is not null)
+                {
+                    <span class="shared" title="Also counted under another work item: the sum of the work items is more than the real total.">shared</span>
+                }
+            </td>
+            <td class="tokens">@totals.InputTokens.ToString("N0", CultureInfo.InvariantCulture) / @totals.OutputTokens.ToString("N0", CultureInfo.InvariantCulture) / @totals.CacheCreationTokens.ToString("N0", CultureInfo.InvariantCulture) / @totals.CacheReadTokens.ToString("N0", CultureInfo.InvariantCulture)</td>
+            <td class="time">@SpendingQuery.Duration(totals.WallClockMs) / @SpendingQuery.Duration(totals.ApiMs)</td>
+            <td class="runs">@totals.Runs@(totals.RunsWithoutCost > 0 ? $" ({totals.RunsWithoutCost} with no cost)" : "")</td>
+        </text>;
+
+    /// <summary>A cost and its estimate label; "no cost" when no run of the row has one, never <c>$0.00</c> (§5).</summary>
+    private static string CostText(Totals totals) =>
+        totals.Cost is { } cost ? $"${cost.ToString("0.00", CultureInfo.InvariantCulture)} (estimate)" : "no cost";
+
+    /// <summary>A work item by its tracker, id and title only (§1 non-goal: nothing is read from the tracker).</summary>
+    private static RenderFragment WorkItemLabel(WorkItemSpending item) => item.Tracker switch
+    {
+        Jidota.Spec.Tracker.AzureDevOps => @<span>ADO #@item.ItemId@(item.Title is { } title ? $" — {title}" : "")</span>,
+        Jidota.Spec.Tracker.GitHub => @<span>GitHub @Link(item.ItemId, item.ItemId ?? "")@(item.Title is { } title ? $" — {title}" : "")</span>,
+        _ => @<span class="meta">no work item</span>,
+    };
+
+    /// <summary>A link only for an http(s) URL (§9.2), as on the Jobs view.</summary>
+    private static RenderFragment Link(string? url, string text) =>
+        Uri.TryCreate(url, UriKind.Absolute, out var uri) && (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp)
+            ? @<a href="@uri.AbsoluteUri" target="_blank" rel="noopener noreferrer">@text</a>
+            : @<span>@text</span>;
+
+    private static string Word<T>(T value) where T : struct, Enum => JsonNamingPolicy.KebabCaseLower.ConvertName(value.ToString());
+}

@@ -21,7 +21,8 @@ internal static class DashboardSetup
     private const string AssetsManifest = "jidota.staticwebassets.endpoints.json";
 
     /// <summary>
-    /// Razor components on the server, the data of the Jobs view and the client of the API its actions go through.
+    /// Razor components on the server, the data of the Jobs view and the client of the API its actions go through, and the
+    /// data of the Spending view.
     /// <see cref="JobsBoardQuery"/> needs the <see cref="Data.JidotaDatabase"/> and <see cref="JidotaPaths"/> of <c>serve</c>.
     /// </summary>
     public static IServiceCollection AddDashboard(this IServiceCollection services)
@@ -40,6 +41,8 @@ internal static class DashboardSetup
         services.AddSingleton<JobsBoardQuery>();
         services.AddSingleton<IJobsDashboardData, JobsDashboardData>();
         services.AddSingleton<ILocalApiClient, LocalApiClient>();
+        // The Spending view (ticket 34).
+        services.AddSingleton<ISpendingData, SpendingQuery>();
         return services;
     }
 

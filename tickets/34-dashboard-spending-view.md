@@ -1,5 +1,6 @@
 # 34 — Dashboard: Spending view
 
+**Status:** done
 **Depends on:** 25, 33
 **Reference:** ARCHITECTURE.md §5 (Agent run, Work item), §10 (Dashboard: what a work item cost);
 feature "Cost and time visible per work item"
@@ -52,8 +53,8 @@ SQL.
 
 ## Acceptance criteria
 
-- [ ] Totals at work item, ticket, job and agent level match the stored runs
-- [ ] Shared costs are marked and not double-counted in a grand total
-- [ ] Cost is labelled as an estimate
-- [ ] Runs without cost are shown as such
-- [ ] A trend over time is shown
+- [x] Totals at work item, ticket, job and agent level match the stored runs
+- [x] Shared costs are marked and not double-counted in a grand total
+- [x] Cost is labelled as an estimate
+- [x] Runs without cost are shown as such
+- [x] A trend over time is shown
