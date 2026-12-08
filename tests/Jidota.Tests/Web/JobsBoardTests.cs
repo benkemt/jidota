@@ -255,6 +255,7 @@ internal sealed class DashboardFactory(JidotaPaths paths, IJobsDashboardData dat
                 // The fakes win over the registrations of AddDashboard: the last one is the one resolved.
                 services.AddSingleton(data);
                 services.AddSingleton<ISpendingData>(new FakeSpendingData());
+                services.AddSingleton<IRunData>(new FakeRunData());
             })
             .Configure(app => app.UseLocalApiAndDashboard()));
 }

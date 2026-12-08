@@ -1,0 +1,146 @@
+@page "/runs"
+@inject IRunData Data
+
+@*
+    The comparison of agent runs (ticket 35), to improve the agents' prompts: runs chosen by agent and month (for example
+    every builder run of a month), one column per run selected, with the tools called (count per tool), the turns, the
+    failures (failed tool calls, end status), the duration and the cost. Every text is written with @ (Blazor encodes it).
+*@
+
+<PageTitle>jidota — runs</PageTitle>
+
+<header class="top">
+    <h1>jidota — compare runs</h1>
+</header>
+
+<section class="pick">
+    <label>
+        agent
+        <select id="agent" value="@_agent" @onchange="AgentChangedAsync">
+            @foreach (var agent in _agents)
+            {
+                <option value="@agent">@agent</option>
+            }
+        </select>
+    </label>
+    <label>
+        month (UTC)
+        <input id="month" type="month" value="@_month" @onchange="MonthChangedAsync" />
+    </label>
+
+    @if (_runs.Count == 0)
+    {
+        <p class="empty">No run of this agent in this month.</p>
+    }
+    else
+    {
+        <ul class="runs-to-pick">
+            @foreach (var run in _runs)
+            {
+                var id = run.Id;
+                <li>
+                    <label>
+                        <input type="checkbox" class="pick" data-run="@id" checked="@_selected.Contains(id)" @onchange="() => ToggleAsync(id)" />
+                        run @id · @run.JobId · round @run.Round, attempt @run.Attempt · @Word(run.EndStatus) · @DashboardStatus.Time(run.StartedAt)
+                    </label>
+                    <a href="runs/@id">replay</a>
+                </li>
+            }
+        </ul>
+    }
+</section>
+
+@if (_comparison.Count > 0)
+{
+    var tools = _comparison.SelectMany(c => c.ToolCounts.Keys).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList();
+    <section class="comparison">
+        <table class="compare">
+            <thead>
+                <tr>
+                    <th></th>
+                    @foreach (var c in _comparison)
+                    {
+                        <th data-run="@c.Run.Id"><a href="runs/@c.Run.Id">run @c.Run.Id</a><div class="meta">@c.Run.JobId</div></th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                <tr data-row="started"><th>started</th>@foreach (var c in _comparison) { <td>@DashboardStatus.Time(c.Run.StartedAt)</td> }</tr>
+                <tr data-row="end-status"><th>end status</th>@foreach (var c in _comparison) { <td class="@(c.Run.EndStatus == RunEndStatus.Finished ? null : "failure")">@Word(c.Run.EndStatus)</td> }</tr>
+                <tr data-row="turns"><th>turns</th>@foreach (var c in _comparison) { <td>@(c.Turns?.ToString(CultureInfo.InvariantCulture) ?? "—")</td> }</tr>
+                <tr data-row="tool-calls"><th>tool calls</th>@foreach (var c in _comparison) { <td>@c.ToolCalls</td> }</tr>
+                <tr data-row="failed-tool-calls"><th>failed tool calls</th>@foreach (var c in _comparison) { <td class="@(c.FailedToolCalls > 0 ? "failure" : null)">@c.FailedToolCalls</td> }</tr>
+                <tr data-row="duration"><th>duration</th>@foreach (var c in _comparison) { <td>@SpendingQuery.Duration(c.DurationMs)</td> }</tr>
+                <tr data-row="cost"><th>cost</th>@foreach (var c in _comparison) { <td class="cost">@(c.Cost is { } cost ? $"${cost.ToString("0.0000", CultureInfo.InvariantCulture)} (estimate)" : "no cost")</td> }</tr>
+                @foreach (var tool in tools)
+                {
+                    <tr data-row="tool" data-tool="@tool">
+                        <th>@tool</th>
+                        @foreach (var c in _comparison)
+                        {
+                            <td>@c.ToolCounts.GetValueOrDefault(tool)</td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </section>
+}
+
+@code {
+    private IReadOnlyList<string> _agents = [];
+    private string _agent = "";
+    private string _month = "";
+    private IReadOnlyList<RunSummary> _runs = [];
+    // In the order they were picked: one column each, in that order.
+    private readonly List<long> _selected = [];
+    private IReadOnlyList<RunComparison> _comparison = [];
+
+    /// <summary>Today's month, in UTC like every time of the dashboard.</summary>
+    [Parameter]
+    public TimeProvider Clock { get; set; } = TimeProvider.System;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _agents = await Data.GetAgentsAsync();
+        // The builder first when it has runs: its prompt is the one most worth comparing.
+        _agent = _agents.Contains("builder") ? "builder" : _agents.FirstOrDefault() ?? "";
+        _month = Clock.GetUtcNow().ToString("yyyy-MM", CultureInfo.InvariantCulture);
+        await FindAsync();
+    }
+
+    private async Task AgentChangedAsync(ChangeEventArgs e)
+    {
+        _agent = e.Value?.ToString() ?? "";
+        await FindAsync();
+    }
+
+    private async Task MonthChangedAsync(ChangeEventArgs e)
+    {
+        _month = e.Value?.ToString() ?? "";
+        await FindAsync();
+    }
+
+    /// <summary>The runs of the agent in the month; a new list clears the selection, which named runs of the previous one.</summary>
+    private async Task FindAsync()
+    {
+        _selected.Clear();
+        _comparison = [];
+        if (_agent.Length == 0 || !DateTime.TryParseExact(_month, "yyyy-MM", CultureInfo.InvariantCulture, DateTimeStyles.None, out var month))
+        {
+            _runs = [];
+            return;
+        }
+        var from = new DateTimeOffset(month.Year, month.Month, 1, 0, 0, 0, TimeSpan.Zero);
+        _runs = await Data.FindRunsAsync(_agent, from, from.AddMonths(1));
+    }
+
+    private async Task ToggleAsync(long id)
+    {
+        if (!_selected.Remove(id))
+            _selected.Add(id);
+        _comparison = _selected.Count == 0 ? [] : await Data.CompareAsync([.. _selected]);
+    }
+
+    private static string Word<T>(T value) where T : struct, Enum => JsonNamingPolicy.KebabCaseLower.ConvertName(value.ToString());
+}

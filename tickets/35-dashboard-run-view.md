@@ -1,5 +1,6 @@
 # 35 — Dashboard: Run replay and run comparison
 
+**Status:** done
 **Depends on:** 15, 33
 **Reference:** ARCHITECTURE.md §5 (Tool call, Raw line), §9.2 (HTML in the dashboard), §10
 (`agent_runs`, `tool_calls`, `run_lines`); feature "Cost and time visible per work item" (Run view,
@@ -43,7 +44,7 @@ in order (feature success criterion: a run can be read back step by step from th
 
 ## Acceptance criteria
 
-- [ ] A run is replayed in order with every tool call, input and result
-- [ ] The system prompt of the run is shown
-- [ ] Runs can be compared by tools, turns and failures
-- [ ] No run content is rendered as HTML
+- [x] A run is replayed in order with every tool call, input and result
+- [x] The system prompt of the run is shown
+- [x] Runs can be compared by tools, turns and failures
+- [x] No run content is rendered as HTML

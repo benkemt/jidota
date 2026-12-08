@@ -116,7 +116,7 @@
                             @foreach (var run in detail.Runs)
                             {
                                 <tr data-run="@run.Id">
-                                    <td>@run.Agent</td>
+                                    <td><a href="runs/@run.Id">@run.Agent</a></td>
                                     <td>@run.Round</td>
                                     <td>@run.Attempt</td>
                                     <td>@run.Model</td>

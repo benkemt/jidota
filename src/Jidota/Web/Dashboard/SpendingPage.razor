@@ -66,7 +66,7 @@
                                             foreach (var run in agent.Runs)
                                             {
                                                 <tr class="level-4" data-level="run" data-run="@run.RunId">
-                                                    <td>run @run.RunId <span class="meta">round @run.Round, attempt @run.Attempt, @Word(run.EndStatus), @DashboardStatus.Time(run.StartedAt)</span></td>
+                                                    <td><a href="runs/@run.RunId">run @run.RunId</a> <span class="meta">round @run.Round, attempt @run.Attempt, @Word(run.EndStatus), @DashboardStatus.Time(run.StartedAt)</span></td>
                                                     @Cells(run.Totals, job.Shared)
                                                 </tr>
                                             }

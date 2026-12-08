@@ -64,6 +64,23 @@
         button.expand { width: 22px; }
         .shared { margin-left: 6px; padding: 0 6px; border-radius: 8px; background: var(--warn-bg); color: var(--warn); font-size: 12px; }
         .trend button.on { background: var(--accent); color: #fff; }
+        .run-facts, .pick, .comparison { padding: 12px 20px; }
+        .run-facts dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 0 0 12px; }
+        .run-facts dt { color: var(--muted); }
+        .run-facts dd { margin: 0; overflow-wrap: anywhere; }
+        .system-prompt pre, .steps pre { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--bg); padding: 10px; border-radius: 6px; }
+        ol.steps { margin: 0 20px 24px; padding-left: 28px; }
+        .step { background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; margin-bottom: 6px; }
+        .step .preview { color: var(--muted); margin: 0 8px; overflow-wrap: anywhere; }
+        .step.tool.success .outcome { color: var(--pass); }
+        .step.tool.failure { border-color: var(--changes); background: var(--changes-bg); }
+        .step.tool.failure .outcome, td.failure { color: var(--changes); font-weight: 600; }
+        .step.text .assistant-text { white-space: pre-wrap; }
+        .step.line { color: var(--muted); font-size: 12px; }
+        .pick label { margin-right: 16px; }
+        ul.runs-to-pick { list-style: none; padding: 0; }
+        table.compare { border-collapse: collapse; background: var(--card); }
+        table.compare td, table.compare th { border-bottom: 1px solid var(--line); padding: 4px 10px; text-align: left; }
     </style>
     <HeadOutlet @rendermode="InteractiveServer" />
 </head>

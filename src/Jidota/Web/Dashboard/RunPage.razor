@@ -1,0 +1,144 @@
+@page "/runs/{RunId:long}"
+@inject IRunData Data
+
+@*
+    The replay of one agent run (ARCHITECTURE.md §10 agent_runs, tool_calls, run_lines; ticket 35): its header, its system
+    prompt, then every step in order — assistant text, each tool call with its input, its result, success or failure and its
+    time, and the lines not interpreted. Raw output and tool inputs are written with @ (Blazor encodes them): shown as text,
+    never as HTML (§9.2). They were masked before they were stored (ticket 14).
+*@
+
+<PageTitle>jidota — run @RunId</PageTitle>
+
+@if (_loaded && _replay is null)
+{
+    <p class="empty" id="no-run">No run @RunId.</p>
+}
+else if (_replay is { } replay)
+{
+    var h = replay.Header;
+    <header class="top run-header" id="run-header">
+        <h1>run @h.Id — @h.Agent</h1>
+        <span class="pill">@Word(h.EndStatus)</span>
+        <span class="meta">job @h.JobId · round @h.Round · attempt @h.Attempt · model @(h.Model ?? "unknown")</span>
+    </header>
+    <section class="run-facts">
+        <dl>
+            <dt>session</dt><dd>@h.SessionId</dd>
+            <dt>starting commit</dt><dd>@h.StartRepository @@ @h.StartHead (@(h.StartClean ? "clean" : "dirty"))</dd>
+            <dt>tokens in / out / cache write / cache read</dt>
+            <dd>@N(h.InputTokens) / @N(h.OutputTokens) / @N(h.CacheCreationTokens) / @N(h.CacheReadTokens)</dd>
+            <dt>cost</dt>
+            <dd class="cost">
+                @(h.Cost is { } cost ? Money(cost) : "no cost")
+                @if (h.TotalCostUsd is { } total && total != h.Cost)
+                {
+                    <span class="meta">(total_cost_usd of the session: @Money(total))</span>
+                }
+            </dd>
+            <dt>turns</dt><dd>@(h.NumTurns?.ToString(CultureInfo.InvariantCulture) ?? "—")</dd>
+            <dt>duration (wall-clock / API)</dt>
+            <dd>@(h.DurationMs is { } ms ? SpendingQuery.Duration(ms) : "—") / @(h.DurationApiMs is { } api ? SpendingQuery.Duration(api) : "—")</dd>
+            <dt>started, ended</dt><dd>@DashboardStatus.Time(h.StartedAt), @(h.EndedAt is { } ended ? DashboardStatus.Time(ended) : "not ended")</dd>
+        </dl>
+
+        <details class="system-prompt">
+            <summary>System prompt (system-@(h.Agent).md of the job folder)</summary>
+            @if (replay.SystemPrompt is { } prompt)
+            {
+                <pre>@prompt</pre>
+            }
+            else
+            {
+                <p class="empty">system-@(h.Agent).md is not in the job folder.</p>
+            }
+        </details>
+    </section>
+
+    <ol class="steps">
+        @for (var i = 0; i < replay.Steps.Count; i++)
+        {
+            var index = i;
+            var step = replay.Steps[i];
+            var open = _open.Contains(index);
+            @switch (step.Kind)
+            {
+                case ReplayStepKind.Tool:
+                    var tool = step.Tool!;
+                    var outcome = tool.Succeeded switch { true => "success", false => "failure", null => "no-result" };
+                    <li class="step tool @outcome" data-step="@index" data-outcome="@outcome">
+                        <button class="expand" @onclick="() => Flip(index)">@(open ? "−" : "+")</button>
+                        <strong class="tool-name">@tool.ToolName</strong>
+                        <span class="preview">@RunQuery.Preview(tool.Input)</span>
+                        <span class="outcome">@(tool.Succeeded switch { true => "succeeded", false => "failed", null => "no result" })</span>
+                        <span class="meta">@(tool.Duration is { } d ? SpendingQuery.Duration((long)d.TotalMilliseconds) : "—")</span>
+                        @if (open)
+                        {
+                            <div class="detail">
+                                <h4>input</h4>
+                                <pre class="input">@RunQuery.Pretty(tool.Input)</pre>
+                                <h4>result</h4>
+                                <pre class="result">@(tool.Result ?? "(no result)")</pre>
+                            </div>
+                        }
+                    </li>
+                    break;
+                case ReplayStepKind.Text:
+                    <li class="step text" data-step="@index"><div class="assistant-text">@step.Text</div></li>
+                    break;
+                case ReplayStepKind.Thinking:
+                    <li class="step thinking" data-step="@index">
+                        <button class="expand" @onclick="() => Flip(index)">@(open ? "−" : "+")</button>
+                        <span class="meta">thinking</span>
+                        @if (open)
+                        {
+                            <pre class="thinking-text">@(string.IsNullOrEmpty(step.Text) ? "(not in the output)" : step.Text)</pre>
+                        }
+                    </li>
+                    break;
+                default:
+                    <li class="step line" data-step="@index">
+                        <button class="expand" @onclick="() => Flip(index)">@(open ? "−" : "+")</button>
+                        <span class="meta">line @step.Line · @step.Label</span>
+                        @if (open)
+                        {
+                            <pre class="raw">@step.Text</pre>
+                        }
+                    </li>
+                    break;
+            }
+        }
+    </ol>
+}
+else
+{
+    <p class="empty">Loading…</p>
+}
+
+@code {
+    [Parameter]
+    public long RunId { get; set; }
+
+    private RunReplay? _replay;
+    private bool _loaded;
+    private readonly HashSet<int> _open = [];
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _open.Clear();
+        _replay = await Data.GetReplayAsync(RunId);
+        _loaded = true;
+    }
+
+    private void Flip(int index)
+    {
+        if (!_open.Remove(index))
+            _open.Add(index);
+    }
+
+    private static string N(long value) => value.ToString("N0", CultureInfo.InvariantCulture);
+
+    private static string Money(decimal cost) => $"${cost.ToString("0.0000", CultureInfo.InvariantCulture)} (estimate)";
+
+    private static string Word<T>(T value) where T : struct, Enum => JsonNamingPolicy.KebabCaseLower.ConvertName(value.ToString());
+}
