@@ -1,5 +1,6 @@
 # 39 — Port `branch_to_pr.py` to `jidota pr collect | open`
 
+**Status:** done
 **Depends on:** 05, 06, 07, 09, 10, 11
 **Reference:** ARCHITECTURE.md §4 (BranchToPr/), §6 (Commands, Compatibility), §12 (Invariant 12);
 features (decisions: `/jidota:branch-to-pr` is for branches made by hand)
@@ -32,6 +33,17 @@ jidota pr open <source> <destination> --title "..." --body <file> [--dry-run]
 > then as an issue of the `repo` of `~/.claude/spec-factory.json`". The board and that file are
 > gone. Recommended order: the jobs of the jidota database (by commit subject), then
 > `specs/*/tickets/`, then an issue of the issues repository of `config.json`.
+>
+> **Settled (2026-12-08)**: a lookup source that is missing is skipped, as the script skipped a
+> missing `board.json` or `~/.claude/spec-factory.json`: with no `config.json`, neither the jobs of
+> the database nor the issues repository are looked in; with a database that cannot be reached,
+> its jobs are not. `collect` goes on (exit 0), and the `reason` of a subject left unresolved says
+> which source was missing.
+>
+> **Settled (2026-12-08)**: Invariant 2 and §4 ("`Hosts/Git` pushes `factory/<job-id>` only") are
+> about the job loop. `jidota pr open` pushes the source branch it is given, from the owner's
+> working copy, through a method of `Hosts/Git` of its own — never the destination, never with
+> force. The exception is recorded in ARCHITECTURE.md (§4 Privilege rules, Invariant 2).
 
 ## Automated tests
 
@@ -49,7 +61,7 @@ Python script writes.
 
 ## Acceptance criteria
 
-- [ ] Same arguments, JSON and exit codes as `branch_to_pr.py`
-- [ ] Only the source branch is pushed, never with force, never the destination
-- [ ] Work files stay under `.git/branch-to-pr/<source>/`
-- [ ] The ticket lookup order is the one chosen above
+- [x] Same arguments, JSON and exit codes as `branch_to_pr.py`
+- [x] Only the source branch is pushed, never with force, never the destination
+- [x] Work files stay under `.git/branch-to-pr/<source>/`
+- [x] The ticket lookup order is the one chosen above

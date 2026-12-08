@@ -167,15 +167,19 @@ internal static class PyJsonText
             ? v.GetValue<string>()
             : throw new PublishException($"published.json: {what} is not a string");
 
-    /// <summary><c>json.dumps(value, indent=2)</c>: <c>ensure_ascii</c>, <c>", "</c> / <c>": "</c>, empty containers inline.</summary>
-    public static string Dumps(JsonNode? node)
+    /// <summary>
+    /// <c>json.dumps(value, indent=2, ensure_ascii=…)</c>: <c>", "</c> / <c>": "</c>, empty containers inline; with
+    /// <paramref name="ensureAscii"/> (Python's default) every character outside printable ASCII is escaped, without it
+    /// only <c>"</c>, <c>\</c> and the control characters are.
+    /// </summary>
+    public static string Dumps(JsonNode? node, bool ensureAscii = true)
     {
         var builder = new StringBuilder();
-        Write(builder, node, 0);
+        Write(builder, node, 0, ensureAscii);
         return builder.ToString();
     }
 
-    private static void Write(StringBuilder builder, JsonNode? node, int level)
+    private static void Write(StringBuilder builder, JsonNode? node, int level, bool ensureAscii)
     {
         switch (node)
         {
@@ -195,9 +199,9 @@ internal static class PyJsonText
                 {
                     builder.Append(first ? "\n" : ",\n").Append(' ', 2 * (level + 1));
                     first = false;
-                    String(builder, key);
+                    String(builder, key, ensureAscii);
                     builder.Append(": ");
-                    Write(builder, value, level + 1);
+                    Write(builder, value, level + 1, ensureAscii);
                 }
                 builder.Append('\n').Append(' ', 2 * level).Append('}');
                 break;
@@ -206,12 +210,12 @@ internal static class PyJsonText
                 for (var i = 0; i < a.Count; i++)
                 {
                     builder.Append(i == 0 ? "\n" : ",\n").Append(' ', 2 * (level + 1));
-                    Write(builder, a[i], level + 1);
+                    Write(builder, a[i], level + 1, ensureAscii);
                 }
                 builder.Append('\n').Append(' ', 2 * level).Append(']');
                 break;
             case JsonValue v when v.GetValueKind() == JsonValueKind.String:
-                String(builder, v.GetValue<string>());
+                String(builder, v.GetValue<string>(), ensureAscii);
                 break;
             default:
                 builder.Append(node.ToJsonString());
@@ -219,8 +223,8 @@ internal static class PyJsonText
         }
     }
 
-    // ensure_ascii: only the printable ASCII characters are written as they are.
-    private static void String(StringBuilder builder, string text)
+    // ensure_ascii: only the printable ASCII characters are written as they are; without it, all but the control characters.
+    private static void String(StringBuilder builder, string text, bool ensureAscii)
     {
         builder.Append('"');
         foreach (var c in text)
@@ -235,6 +239,7 @@ internal static class PyJsonText
                 '\b' => "\\b",
                 '\f' => "\\f",
                 >= ' ' and <= '~' => c.ToString(),
+                >= '\x7f' when !ensureAscii => c.ToString(),
                 _ => "\\u" + ((int)c).ToString("x4", CultureInfo.InvariantCulture),
             });
         }

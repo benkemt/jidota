@@ -1,0 +1,482 @@
+{
+  "exit": 0,
+  "stdout": {
+    "host": {
+      "kind": "github",
+      "repo": "benkemt/demo-app",
+      "org": null,
+      "project": null
+    },
+    "branches": {
+      "source": "feature/export",
+      "destination": "main",
+      "base": "origin/main",
+      "head": "refs/heads/feature/export",
+      "push": true,
+      "ahead_of_origin": 3,
+      "behind_origin": 0,
+      "uncommitted_on_source": false,
+      "fetch": "ok"
+    },
+    "commits": [
+      {
+        "sha": "5bb9cc03bed84842c8c1b81e5e487c4c4e1c3ad7",
+        "short": "5bb9cc0",
+        "subject": "T1 - CSV writer for orders — UTF-8 (demo)"
+      },
+      {
+        "sha": "44496003f66aa1030c7a398a28009b060cb17f9c",
+        "short": "4449600",
+        "subject": "T2 - Export endpoint (#103) - round 1"
+      },
+      {
+        "sha": "48e28f56419f3d5d0bc8fff628b44e7e425a8da9",
+        "short": "48e28f5",
+        "subject": "Fix typo in the orders page"
+      },
+      {
+        "sha": "72468523c62c70eaf9404cce3a13d43f1f2a199c",
+        "short": "7246852",
+        "subject": "T8 - Lost ticket (nowhere)"
+      }
+    ],
+    "commits_without_ticket": [
+      {
+        "sha": "48e28f56419f3d5d0bc8fff628b44e7e425a8da9",
+        "short": "48e28f5",
+        "subject": "Fix typo in the orders page"
+      },
+      {
+        "sha": "72468523c62c70eaf9404cce3a13d43f1f2a199c",
+        "short": "7246852",
+        "subject": "T8 - Lost ticket (nowhere)"
+      }
+    ],
+    "tickets": [
+      {
+        "id": "T1",
+        "key": null,
+        "title": "CSV writer for orders — UTF-8",
+        "subject": "T1 - CSV writer for orders — UTF-8 (demo)",
+        "ref": "specs/demo/tickets/T1.md",
+        "github": null,
+        "found_by": "local ticket file",
+        "human": false,
+        "state": null,
+        "done_when": "- [new] An empty list gives the header row only (AC-1).",
+        "how_to_check": "- `dotnet test --filter CsvWriter` passes.",
+        "out_of_scope": null,
+        "spec": {
+          "ref": "specs/demo/spec.md",
+          "title": "Export orders as CSV",
+          "slug": "demo",
+          "sources": [
+            {
+              "ref": "ADO #1084",
+              "kind": "ado",
+              "id": 1084,
+              "role": "scope",
+              "title": "Export orders",
+              "url": "https://dev.azure.com/demo-org/Demo%20Project/_workitems/edit/1084"
+            }
+          ],
+          "other_tickets": [
+            {
+              "id": "T3",
+              "title": "[HUMAN] Check the file in Excel",
+              "ref": "specs/demo/tickets/T3.md",
+              "human": true,
+              "state": null,
+              "on_branch": false
+            }
+          ]
+        },
+        "copies": {
+          "ticket": "<root>/work/.git/branch-to-pr/feature-export/demo-T1-ticket.md",
+          "spec": "<root>/work/.git/branch-to-pr/feature-export/demo-spec.md"
+        },
+        "job": null,
+        "commits": [
+          "5bb9cc0"
+        ],
+        "in_destination": false
+      },
+      {
+        "id": "T2",
+        "key": "#103",
+        "title": "Export endpoint",
+        "subject": "T2 - Export endpoint (#103)",
+        "ref": "https://github.com/benkemt/demo-specs/issues/103",
+        "github": {
+          "repo": "benkemt/demo-specs",
+          "number": 103,
+          "url": "https://github.com/benkemt/demo-specs/issues/103"
+        },
+        "found_by": "~/.claude/spec-factory.json repo",
+        "human": false,
+        "state": "OPEN",
+        "done_when": "- [new] GET /orders/export returns the CSV (AC-2).",
+        "how_to_check": null,
+        "out_of_scope": "- Other formats.",
+        "spec": {
+          "ref": "https://github.com/benkemt/demo-specs/issues/101",
+          "title": "Export endpoint and button",
+          "slug": "gh-101",
+          "sources": [
+            {
+              "ref": "ADO #1086",
+              "kind": "ado",
+              "id": 1086,
+              "role": "scope",
+              "title": "Download button",
+              "url": "https://dev.azure.com/demo-org/Demo%20Project/_workitems/edit/1086"
+            },
+            {
+              "ref": "https://github.com/benkemt/demo-app/issues/12",
+              "kind": "github",
+              "id": null,
+              "role": "context",
+              "title": "Export issue",
+              "url": "https://github.com/benkemt/demo-app/issues/12"
+            }
+          ],
+          "other_tickets": [
+            {
+              "id": "T4",
+              "title": "[HUMAN] Try the button",
+              "ref": "https://github.com/benkemt/demo-specs/issues/104",
+              "human": true,
+              "state": "CLOSED",
+              "on_branch": false
+            }
+          ]
+        },
+        "copies": {
+          "ticket": "<root>/work/.git/branch-to-pr/feature-export/gh-101-T2-ticket.md",
+          "spec": "<root>/work/.git/branch-to-pr/feature-export/gh-101-spec.md"
+        },
+        "job": null,
+        "commits": [
+          "4449600"
+        ],
+        "in_destination": false
+      }
+    ],
+    "unresolved": [
+      {
+        "subject": "T8 - Lost ticket (nowhere)",
+        "reason": "no board job, no local ticket, no GitHub repo for the key",
+        "commits": [
+          "7246852"
+        ]
+      }
+    ],
+    "ado_scope": [
+      {
+        "ref": "ADO #1084",
+        "kind": "ado",
+        "id": 1084,
+        "role": "scope",
+        "title": "Export orders",
+        "url": "https://dev.azure.com/demo-org/Demo%20Project/_workitems/edit/1084"
+      },
+      {
+        "ref": "ADO #1086",
+        "kind": "ado",
+        "id": 1086,
+        "role": "scope",
+        "title": "Download button",
+        "url": "https://dev.azure.com/demo-org/Demo%20Project/_workitems/edit/1086"
+      }
+    ],
+    "diff": {
+      "range": "origin/main...refs/heads/feature/export",
+      "files": [
+        {
+          "status": "M",
+          "path": "README.md"
+        },
+        {
+          "status": "A",
+          "path": "src/CsvWriter.cs"
+        },
+        {
+          "status": "A",
+          "path": "src/ExportController.cs"
+        },
+        {
+          "status": "A",
+          "path": "src/Lost.cs"
+        },
+        {
+          "status": "A",
+          "path": "tests/CsvWriterTests.cs"
+        },
+        {
+          "status": "A",
+          "path": "web/orders.html"
+        }
+      ],
+      "tests": [
+        "tests/CsvWriterTests.cs"
+      ],
+      "stat": "6 files changed, 12 insertions(+), 1 deletion(-)"
+    },
+    "conflicts": [
+      "README.md"
+    ],
+    "open_pr": {
+      "number": 7,
+      "url": "https://github.com/benkemt/demo-app/pull/7",
+      "draft": true,
+      "title": "Old title",
+      "body_chars": 21
+    },
+    "work_folder": "<root>/work/.git/branch-to-pr/feature-export",
+    "body_file": "<root>/work/.git/branch-to-pr/feature-export/body.md",
+    "description_max": null,
+    "context_file": "<root>/work/.git/branch-to-pr/feature-export/context.json"
+  },
+  "context": {
+    "host": {
+      "kind": "github",
+      "repo": "benkemt/demo-app",
+      "org": null,
+      "project": null
+    },
+    "branches": {
+      "source": "feature/export",
+      "destination": "main",
+      "base": "origin/main",
+      "head": "refs/heads/feature/export",
+      "push": true,
+      "ahead_of_origin": 3,
+      "behind_origin": 0,
+      "uncommitted_on_source": false,
+      "fetch": "ok"
+    },
+    "commits": [
+      {
+        "sha": "5bb9cc03bed84842c8c1b81e5e487c4c4e1c3ad7",
+        "short": "5bb9cc0",
+        "subject": "T1 - CSV writer for orders — UTF-8 (demo)"
+      },
+      {
+        "sha": "44496003f66aa1030c7a398a28009b060cb17f9c",
+        "short": "4449600",
+        "subject": "T2 - Export endpoint (#103) - round 1"
+      },
+      {
+        "sha": "48e28f56419f3d5d0bc8fff628b44e7e425a8da9",
+        "short": "48e28f5",
+        "subject": "Fix typo in the orders page"
+      },
+      {
+        "sha": "72468523c62c70eaf9404cce3a13d43f1f2a199c",
+        "short": "7246852",
+        "subject": "T8 - Lost ticket (nowhere)"
+      }
+    ],
+    "commits_without_ticket": [
+      {
+        "sha": "48e28f56419f3d5d0bc8fff628b44e7e425a8da9",
+        "short": "48e28f5",
+        "subject": "Fix typo in the orders page"
+      },
+      {
+        "sha": "72468523c62c70eaf9404cce3a13d43f1f2a199c",
+        "short": "7246852",
+        "subject": "T8 - Lost ticket (nowhere)"
+      }
+    ],
+    "tickets": [
+      {
+        "id": "T1",
+        "key": null,
+        "title": "CSV writer for orders — UTF-8",
+        "subject": "T1 - CSV writer for orders — UTF-8 (demo)",
+        "ref": "specs/demo/tickets/T1.md",
+        "github": null,
+        "found_by": "local ticket file",
+        "human": false,
+        "state": null,
+        "done_when": "- [new] An empty list gives the header row only (AC-1).",
+        "how_to_check": "- `dotnet test --filter CsvWriter` passes.",
+        "out_of_scope": null,
+        "spec": {
+          "ref": "specs/demo/spec.md",
+          "title": "Export orders as CSV",
+          "slug": "demo",
+          "sources": [
+            {
+              "ref": "ADO #1084",
+              "kind": "ado",
+              "id": 1084,
+              "role": "scope",
+              "title": "Export orders",
+              "url": "https://dev.azure.com/demo-org/Demo%20Project/_workitems/edit/1084"
+            }
+          ],
+          "other_tickets": [
+            {
+              "id": "T3",
+              "title": "[HUMAN] Check the file in Excel",
+              "ref": "specs/demo/tickets/T3.md",
+              "human": true,
+              "state": null,
+              "on_branch": false
+            }
+          ]
+        },
+        "copies": {
+          "ticket": "<root>/work/.git/branch-to-pr/feature-export/demo-T1-ticket.md",
+          "spec": "<root>/work/.git/branch-to-pr/feature-export/demo-spec.md"
+        },
+        "job": null,
+        "commits": [
+          "5bb9cc0"
+        ],
+        "in_destination": false
+      },
+      {
+        "id": "T2",
+        "key": "#103",
+        "title": "Export endpoint",
+        "subject": "T2 - Export endpoint (#103)",
+        "ref": "https://github.com/benkemt/demo-specs/issues/103",
+        "github": {
+          "repo": "benkemt/demo-specs",
+          "number": 103,
+          "url": "https://github.com/benkemt/demo-specs/issues/103"
+        },
+        "found_by": "~/.claude/spec-factory.json repo",
+        "human": false,
+        "state": "OPEN",
+        "done_when": "- [new] GET /orders/export returns the CSV (AC-2).",
+        "how_to_check": null,
+        "out_of_scope": "- Other formats.",
+        "spec": {
+          "ref": "https://github.com/benkemt/demo-specs/issues/101",
+          "title": "Export endpoint and button",
+          "slug": "gh-101",
+          "sources": [
+            {
+              "ref": "ADO #1086",
+              "kind": "ado",
+              "id": 1086,
+              "role": "scope",
+              "title": "Download button",
+              "url": "https://dev.azure.com/demo-org/Demo%20Project/_workitems/edit/1086"
+            },
+            {
+              "ref": "https://github.com/benkemt/demo-app/issues/12",
+              "kind": "github",
+              "id": null,
+              "role": "context",
+              "title": "Export issue",
+              "url": "https://github.com/benkemt/demo-app/issues/12"
+            }
+          ],
+          "other_tickets": [
+            {
+              "id": "T4",
+              "title": "[HUMAN] Try the button",
+              "ref": "https://github.com/benkemt/demo-specs/issues/104",
+              "human": true,
+              "state": "CLOSED",
+              "on_branch": false
+            }
+          ]
+        },
+        "copies": {
+          "ticket": "<root>/work/.git/branch-to-pr/feature-export/gh-101-T2-ticket.md",
+          "spec": "<root>/work/.git/branch-to-pr/feature-export/gh-101-spec.md"
+        },
+        "job": null,
+        "commits": [
+          "4449600"
+        ],
+        "in_destination": false
+      }
+    ],
+    "unresolved": [
+      {
+        "subject": "T8 - Lost ticket (nowhere)",
+        "reason": "no board job, no local ticket, no GitHub repo for the key",
+        "commits": [
+          "7246852"
+        ]
+      }
+    ],
+    "ado_scope": [
+      {
+        "ref": "ADO #1084",
+        "kind": "ado",
+        "id": 1084,
+        "role": "scope",
+        "title": "Export orders",
+        "url": "https://dev.azure.com/demo-org/Demo%20Project/_workitems/edit/1084"
+      },
+      {
+        "ref": "ADO #1086",
+        "kind": "ado",
+        "id": 1086,
+        "role": "scope",
+        "title": "Download button",
+        "url": "https://dev.azure.com/demo-org/Demo%20Project/_workitems/edit/1086"
+      }
+    ],
+    "diff": {
+      "range": "origin/main...refs/heads/feature/export",
+      "files": [
+        {
+          "status": "M",
+          "path": "README.md"
+        },
+        {
+          "status": "A",
+          "path": "src/CsvWriter.cs"
+        },
+        {
+          "status": "A",
+          "path": "src/ExportController.cs"
+        },
+        {
+          "status": "A",
+          "path": "src/Lost.cs"
+        },
+        {
+          "status": "A",
+          "path": "tests/CsvWriterTests.cs"
+        },
+        {
+          "status": "A",
+          "path": "web/orders.html"
+        }
+      ],
+      "tests": [
+        "tests/CsvWriterTests.cs"
+      ],
+      "stat": "6 files changed, 12 insertions(+), 1 deletion(-)"
+    },
+    "conflicts": [
+      "README.md"
+    ],
+    "open_pr": {
+      "number": 7,
+      "url": "https://github.com/benkemt/demo-app/pull/7",
+      "draft": true,
+      "title": "Old title",
+      "body": "Old description — é\r\n"
+    },
+    "work_folder": "<root>/work/.git/branch-to-pr/feature-export",
+    "body_file": "<root>/work/.git/branch-to-pr/feature-export/body.md",
+    "description_max": null
+  },
+  "copies": {
+    "demo-spec.md": "# Spec ADO #1084 — Export orders as CSV\n\n```yaml\nsources:\n  - ADO #1084 (scope): Export orders\n  - docs/export.md (context): Export rules\nchild_specs: []\ncode_repo: https://github.com/benkemt/demo-app.git\n```\n\n## Outcome and scope\n- Operators download the orders of one day as CSV.\n",
+    "demo-T1-ticket.md": "# T1 — CSV writer for orders — UTF-8\n\n```yaml\nid: T1\nparent_spec: <left empty, filled at publication>\ndepends_on: []\ntouches: [src/CsvWriter.cs]\n```\n\n### What are we building?\nA CSV writer, UTF-8 with a BOM (é stays é).\n\n### Done when\n- [new] An empty list gives the header row only (AC-1).\n\n### How to check\n- `dotnet test --filter CsvWriter` passes.\n\n### Agent notes\n- Start in src/.\n",
+    "gh-101-spec.md": "# Spec ADO #1086 — Export endpoint and button\n\n```yaml\nsources:\n  - ADO #1086 (scope): Download button\n  - https://github.com/benkemt/demo-app/issues/12 (context): Export issue\nchild_specs: [https://github.com/benkemt/demo-specs/issues/103, https://github.com/benkemt/demo-specs/issues/104]\n```\n\n## Outcome and scope\n- The export, served and offered.\n",
+    "gh-101-T2-ticket.md": "# T2 — Export endpoint\n\n```yaml\r\nid: T2\r\nparent_spec: https://github.com/benkemt/demo-specs/issues/101\r\ndepends_on: []\r\n```\r\n\r\n### What are we building?\r\nThe export endpoint.\r\n\r\n### Done when\r\n- [new] GET /orders/export returns the CSV (AC-2).\r\n\r\n### Out of scope\r\n- Other formats.\r\n"
+  }
+}

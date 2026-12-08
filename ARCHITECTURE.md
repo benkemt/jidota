@@ -300,6 +300,11 @@ keeps the builder's instructions of its build run.
 
 - `Jobs/` is the only writer of a job's stage, and of the Status of a ticket with an open job.
 - `Hosts/Git` is the only component that pushes, and it pushes `factory/<job-id>` only.
+  **Decided (2026-12-08, ticket 39)** — one exception, outside the job loop: `jidota pr open`
+  (the branch-to-pr skill, run by the owner in their working copy) pushes the source branch it is
+  given, through its own `Hosts/Git` method (`push -u origin <source>:<source>`), only when origin
+  lacks commits of it; never the destination, never with force, and never a branch that diverged
+  from origin (refused, exit 1).
 - `Recording/` is the only writer of runs, tool calls and raw lines, and masks before writing.
 - Agents write only in their job folder and in their worktree.
 - `Data/` holds the only `DbContext`; other modules go through it.
@@ -714,8 +719,9 @@ A change that breaks one of these is a defect, however convenient it looks.
 
 1. While a job is open, only `jidota` writes the Status of its ticket, and Done is written only
    when the PR is merged.
-2. `jidota` pushes only `factory/<job-id>`, never with force. Every PR it opens is a draft; it never
-   marks one ready, approves or merges it.
+2. `jidota` pushes only `factory/<job-id>`, never with force — except the source branch that
+   `jidota pr open` is given (§4, ticket 39), never with force either, never the destination. Every
+   PR it opens is a draft; it never marks one ready, approves or merges it.
 3. An agent run has its `agent_runs` row, status `running`, before its process starts.
 4. A job transition is committed to the database before the next agent run starts.
 5. An agent prompt holds paths only, never the text of a ticket, a spec or a review.

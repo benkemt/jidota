@@ -44,6 +44,12 @@ internal sealed record GitHubIssue(int Number, string Title, string Body, string
 /// <summary>A pull request: number and URL.</summary>
 internal sealed record PullRequestRef(int Number, string Url);
 
+/// <summary>
+/// The open pull request of a source branch into a destination branch, with what the branch-to-pr skill shows of it
+/// (ticket 39): <paramref name="Draft"/> and <paramref name="Title"/> as the host gives them, <c>null</c> when it gives none.
+/// </summary>
+internal sealed record OpenPullRequest(int Number, string Url, bool? Draft, string? Title, string Body);
+
 internal enum PullRequestState
 {
     Open,
@@ -239,6 +245,21 @@ internal sealed partial class GitHubHost(CliRetry retry, Recording.ISecretMasker
         return Parse<List<PullRequestRef>>(stdout).FirstOrDefault();
     }
 
+    /// <summary>
+    /// The open pull request of <paramref name="head"/> into <paramref name="baseBranch"/>, or <c>null</c>: the first that
+    /// <c>gh pr list</c> gives, as <c>branch_to_pr.py</c> reads it (ticket 39).
+    /// </summary>
+    public async Task<OpenPullRequest?> OpenPullRequestAsync(string repository, string head, string baseBranch, CancellationToken cancellationToken = default)
+    {
+        var stdout = await RunAsync(
+            ["pr", "list", "-R", Checked(repository), "--head", Branch(head), "--base", Branch(baseBranch), "--state", "open",
+             "--json", "number,url,isDraft,title,body"], cancellationToken).ConfigureAwait(false);
+        return stdout.Trim().Length == 0
+            ? null
+            : Parse<List<PullRequestListed>>(stdout).Select(pr => new OpenPullRequest(pr.Number, pr.Url, pr.IsDraft, pr.Title, pr.Body ?? ""))
+                .FirstOrDefault();
+    }
+
     public async Task<PullRequestRef> CreateDraftPullRequestAsync(string repository, string startBranch, string branch, string subject, string body,
         CancellationToken cancellationToken = default)
     {
@@ -382,6 +403,8 @@ internal sealed partial class GitHubHost(CliRetry retry, Recording.ISecretMasker
         [property: JsonPropertyName("html_url")] string HtmlUrl);
 
     private sealed record PullRequestView(string State, MergeCommitRef? MergeCommit);
+
+    private sealed record PullRequestListed(int Number, string Url, bool? IsDraft, string? Title, string? Body);
 
     private sealed record MergeCommitRef(string Oid);
 

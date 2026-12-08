@@ -1,0 +1,42 @@
+{
+  "origin": "remote/github.com/benkemt/demo-app.git",
+  "issuesRepository": "benkemt/demo-specs",
+  "steps": [
+    { "files": {
+        "README.md": "# Demo app\n\nOrders and exports.\n",
+        "specs/demo/spec.md": "# Spec ADO #1084 — Export orders as CSV\n\n```yaml\nsources:\n  - ADO #1084 (scope): Export orders\n  - docs/export.md (context): Export rules\nchild_specs: []\ncode_repo: https://github.com/benkemt/demo-app.git\n```\n\n## Outcome and scope\n- Operators download the orders of one day as CSV.\n",
+        "specs/demo/source.md": "# Source bundle: ADO #1084\n\n## ADO #1084 — Export orders\n\n- Role: root\n- Type: Feature\n- URL: https://dev.azure.com/demo-org/Demo%20Project/_workitems/edit/1084\n",
+        "specs/demo/tickets/T1.md": "# T1 — CSV writer for orders — UTF-8\n\n```yaml\nid: T1\nparent_spec: <left empty, filled at publication>\ndepends_on: []\ntouches: [src/CsvWriter.cs]\n```\n\n### What are we building?\nA CSV writer, UTF-8 with a BOM (é stays é).\n\n### Done when\n- [new] An empty list gives the header row only (AC-1).\n\n### How to check\n- `dotnet test --filter CsvWriter` passes.\n\n### Agent notes\n- Start in src/.\n",
+        "specs/demo/tickets/T3.md": "# T3 — [HUMAN] Check the file in Excel\n\n```yaml\nid: T3\ndepends_on: [T1]\n```\n\n### What are we building?\nA person opens the file in Excel.\n",
+        "specs/exp/published.json": "{\n  \"repo\": \"benkemt/demo-specs\",\n  \"spec\": {\n    \"url\": \"https://github.com/benkemt/demo-specs/issues/101\",\n    \"number\": 101\n  }\n}\n",
+        "specs/exp/source.md": "# Source bundle: ADO #1086\n\n## ADO #1086 — Download button\n\n- Role: root\n- URL: https://dev.azure.com/demo-org/Demo%20Project/_workitems/edit/1086\n"
+      }, "commit": "Initial commit" },
+    { "git": ["push", "origin", "main"] },
+    { "git": ["checkout", "-q", "-b", "feature/export"] },
+    { "files": {
+        "src/CsvWriter.cs": "namespace Demo;\n\npublic static class CsvWriter { }\n",
+        "tests/CsvWriterTests.cs": "namespace Demo.Tests;\n\npublic class CsvWriterTests { }\n"
+      }, "commit": "T1 - CSV writer for orders — UTF-8 (demo)" },
+    { "git": ["push", "-q", "-u", "origin", "feature/export"] },
+    { "files": {
+        "src/ExportController.cs": "namespace Demo;\n\npublic class ExportController { }\n",
+        "README.md": "# Demo app\n\nOrders and CSV exports.\n"
+      }, "commit": "T2 - Export endpoint (#103) - round 1" },
+    { "files": { "web/orders.html": "<button>Export</button>\n" }, "commit": "Fix typo in the orders page" },
+    { "files": { "src/Lost.cs": "namespace Demo;\n" }, "commit": "T8 - Lost ticket (nowhere)" },
+    { "git": ["checkout", "-q", "main"] },
+    { "files": { "README.md": "# Demo app\n\nOrders, exports and reports.\n" }, "commit": "Update README" },
+    { "git": ["push", "-q", "origin", "main"] },
+    { "git": ["checkout", "-q", "feature/export"] }
+  ],
+  "gh": [
+    { "argv": ["issue", "view", "103", "-R", "benkemt/demo-specs", "--json", "number,title,body,state,url"],
+      "stdout": "{\"number\":103,\"title\":\"Export endpoint\",\"state\":\"OPEN\",\"url\":\"https://github.com/benkemt/demo-specs/issues/103\",\"body\":\"```yaml\\r\\nid: T2\\r\\nparent_spec: https://github.com/benkemt/demo-specs/issues/101\\r\\ndepends_on: []\\r\\n```\\r\\n\\r\\n### What are we building?\\r\\nThe export endpoint.\\r\\n\\r\\n### Done when\\r\\n- [new] GET /orders/export returns the CSV (AC-2).\\r\\n\\r\\n### Out of scope\\r\\n- Other formats.\\r\\n\"}\n" },
+    { "argv": ["issue", "view", "101", "-R", "benkemt/demo-specs", "--json", "number,title,body,state,url"],
+      "stdout": "{\"number\":101,\"title\":\"Spec ADO #1086 — Export endpoint and button\",\"state\":\"OPEN\",\"url\":\"https://github.com/benkemt/demo-specs/issues/101\",\"body\":\"```yaml\\nsources:\\n  - ADO #1086 (scope): Download button\\n  - https://github.com/benkemt/demo-app/issues/12 (context): Export issue\\nchild_specs: [https://github.com/benkemt/demo-specs/issues/103, https://github.com/benkemt/demo-specs/issues/104]\\n```\\n\\n## Outcome and scope\\n- The export, served and offered.\\n\"}\n" },
+    { "argv": ["api", "repos/benkemt/demo-specs/issues/101/sub_issues?per_page=100"],
+      "stdout": "[{\"number\":103,\"title\":\"Export endpoint\",\"state\":\"open\",\"html_url\":\"https://github.com/benkemt/demo-specs/issues/103\",\"body\":\"```yaml\\nid: T2\\n```\\n\"},{\"number\":104,\"title\":\"T4 — [HUMAN] Try the button\",\"state\":\"closed\",\"html_url\":\"https://github.com/benkemt/demo-specs/issues/104\",\"body\":\"```yaml\\nid: T4\\n```\\n\"}]\n" },
+    { "argv": ["pr", "list", "-R", "benkemt/demo-app", "--head", "feature/export", "--base", "main", "--state", "open", "--json", "number,url,isDraft,title,body"],
+      "stdout": "[{\"number\":7,\"url\":\"https://github.com/benkemt/demo-app/pull/7\",\"isDraft\":true,\"title\":\"Old title\",\"body\":\"Old description — é\\r\\n\"}]\n" }
+  ]
+}

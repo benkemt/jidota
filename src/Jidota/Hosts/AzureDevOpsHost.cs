@@ -90,6 +90,24 @@ internal sealed class AzureDevOpsHost(CliRetry retry, Recording.ISecretMasker ma
             .FirstOrDefault();
     }
 
+    /// <summary>
+    /// The active pull request of <paramref name="source"/> into <paramref name="target"/>, or <c>null</c>: the first that
+    /// <c>az repos pr list</c> gives, as <c>branch_to_pr.py</c> reads it (ticket 39).
+    /// </summary>
+    public async Task<OpenPullRequest?> OpenPullRequestAsync(RemoteRepository repository, string source, string target,
+        CancellationToken cancellationToken = default)
+    {
+        var ado = Checked(repository);
+        var stdout = await RunAsync(ado,
+            ["repos", "pr", "list", "--project", Value(ado.Project!), "--repository", Value(ado.Name), "--source-branch", Branch(source),
+             "--target-branch", Branch(target), "--status", "active"], cancellationToken).ConfigureAwait(false);
+        return stdout.Trim().Length == 0
+            ? null
+            : Parse<List<PullRequest>>(stdout)
+                .Select(pr => new OpenPullRequest(pr.PullRequestId, PullRequestUrl(ado, pr.PullRequestId), pr.IsDraft, pr.Title, pr.Description ?? ""))
+                .FirstOrDefault();
+    }
+
     public async Task<PullRequestRef> CreateDraftPullRequestAsync(RemoteRepository repository, string startBranch, string branch, string subject,
         string body, string jobFolder, CancellationToken cancellationToken = default)
     {
@@ -203,7 +221,8 @@ internal sealed class AzureDevOpsHost(CliRetry retry, Recording.ISecretMasker ma
             : throw new ArgumentOutOfRangeException(nameof(number), number, "an Azure DevOps id is positive");
 
     // The JSON of az, as recorded in tests/Jidota.Tests/Fixtures/az/.
-    private sealed record PullRequest(int PullRequestId, string? Status, CommitRef? LastMergeCommit);
+    private sealed record PullRequest(
+        int PullRequestId, string? Status, CommitRef? LastMergeCommit, bool? IsDraft = null, string? Title = null, string? Description = null);
 
     private sealed record CommitRef(string CommitId);
 }
