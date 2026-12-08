@@ -1,0 +1,5 @@
+{
+  "exit": 1,
+  "stdout": "",
+  "stderr": "error: az boards work-item show --id 4040 --expand relations -o json failed: ERROR: TF401232: Work item 4040 does not exist, or you do not have permissions to read it.\n"
+}

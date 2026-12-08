@@ -1,0 +1,74 @@
+{
+  "fields": {
+    "Microsoft.VSTS.Common.AcceptanceCriteria": "<h2>Done when</h2><ol><li>The file opens in a spreadsheet&nbsp;</li><li>Costs keep 4 decimals: 0.1234</li></ol><!-- internal note --><p>Columns are <b>job</b>,<br/>agent &amp;&nbsp;cost.</p>",
+    "Microsoft.VSTS.Common.Priority": 2,
+    "System.AreaPath": "Demo Project",
+    "System.CreatedBy": {
+      "displayName": "Ada Lovelace",
+      "uniqueName": "ada@example.com"
+    },
+    "System.Description": "<div>Allow the owner to export the run history&nbsp;as CSV.</div><div><br></div><ul><li>One row per run</li><li>Use &amp;lt;tab&amp;gt; as separator?  No: a comma.</li></ul><div>Spending &#8212; per job &amp; per agent</div>\n\n\n\n<p>  Last line.  </p>",
+    "System.IterationPath": "Demo Project",
+    "System.State": "Active",
+    "System.TeamProject": "Demo Project",
+    "System.Title": "Export run history as CSV",
+    "System.WorkItemType": "Feature"
+  },
+  "id": 1084,
+  "relations": [
+    {
+      "attributes": {
+        "isLocked": false,
+        "name": "Child"
+      },
+      "rel": "System.LinkTypes.Hierarchy-Forward",
+      "url": "https://dev.azure.com/demo-org/_apis/wit/workItems/1085"
+    },
+    {
+      "attributes": {
+        "isLocked": false,
+        "name": "Child"
+      },
+      "rel": "System.LinkTypes.Hierarchy-Forward",
+      "url": "https://dev.azure.com/demo-org/_apis/wit/workItems/1086"
+    },
+    {
+      "attributes": {
+        "isLocked": false,
+        "name": "Parent"
+      },
+      "rel": "System.LinkTypes.Hierarchy-Reverse",
+      "url": "https://dev.azure.com/demo-org/_apis/wit/workItems/1000"
+    },
+    {
+      "attributes": {
+        "isLocked": false,
+        "name": "Related"
+      },
+      "rel": "System.LinkTypes.Related",
+      "url": "https://dev.azure.com/demo-org/_apis/wit/workItems/1090"
+    },
+    {
+      "attributes": {
+        "authorizedDate": "2026-11-20T09:00:00Z",
+        "id": 3,
+        "name": "Fixed in Commit",
+        "resourceCreatedDate": "2026-11-20T09:00:00Z",
+        "resourceModifiedDate": "2026-11-20T09:00:00Z",
+        "revisedDate": "9999-01-01T00:00:00Z"
+      },
+      "rel": "ArtifactLink",
+      "url": "vstfs:///Git/Commit/0f1e2d3c%2F5a6b7c8d%2F4be1c2a"
+    },
+    {
+      "attributes": {
+        "comment": "design notes",
+        "isLocked": false
+      },
+      "rel": "Hyperlink",
+      "url": "https://wiki.example.com/export-csv"
+    }
+  ],
+  "rev": 7,
+  "url": "https://dev.azure.com/demo-org/0f1e2d3c-4b5a-6978-8a9b-0c1d2e3f4a5b/_apis/wit/workItems/1084"
+}

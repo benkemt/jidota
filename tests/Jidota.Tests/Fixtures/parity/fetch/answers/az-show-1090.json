@@ -1,0 +1,13 @@
+{
+  "fields": {
+    "Microsoft.VSTS.TCM.ReproSteps": "<div>1. Open the dashboard</div><div>2. Click <i>Export</i></div>",
+    "Microsoft.VSTS.TCM.SystemInfo": "Windows 11 &amp; Edge",
+    "System.State": "New",
+    "System.TeamProject": "Demo Project",
+    "System.Title": "Export | crashes on empty history",
+    "System.WorkItemType": "Bug"
+  },
+  "id": 1090,
+  "rev": 1,
+  "url": "https://dev.azure.com/demo-org/0f1e2d3c-4b5a-6978-8a9b-0c1d2e3f4a5b/_apis/wit/workItems/1090"
+}

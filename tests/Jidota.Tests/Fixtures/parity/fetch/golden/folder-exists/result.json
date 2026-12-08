@@ -1,0 +1,5 @@
+{
+  "exit": 3,
+  "stdout": "",
+  "stderr": "error: specs/gh-12 already exists. Re-run with --force to overwrite source.md.\n"
+}

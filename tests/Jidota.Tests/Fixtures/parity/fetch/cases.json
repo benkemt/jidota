@@ -1,0 +1,106 @@
+{
+  "now": "2026-12-08T09:30:00+00:00",
+  "cases": [
+    {
+      "name": "ado-url-feature",
+      "args": ["https://dev.azure.com/demo-org/Demo%20Project/_workitems/edit/1084"],
+      "calls": [
+        {"argv": ["az", "boards", "work-item", "show", "--id", "1084", "--expand", "relations", "-o", "json", "--org", "https://dev.azure.com/demo-org"], "stdout": "az-show-1084.json"},
+        {"argv": ["az", "devops", "invoke", "--area", "wit", "--resource", "comments", "--route-parameters", "project=Demo Project", "workItemId=1084", "--api-version", "7.1-preview", "-o", "json", "--org", "https://dev.azure.com/demo-org"], "stdout": "az-comments-1084.json"},
+        {"argv": ["az", "boards", "work-item", "show", "--id", "1085", "--expand", "relations", "-o", "json", "--org", "https://dev.azure.com/demo-org"], "stdout": "az-show-1085.json"},
+        {"argv": ["az", "devops", "invoke", "--area", "wit", "--resource", "comments", "--route-parameters", "project=Demo Project", "workItemId=1085", "--api-version", "7.1-preview", "-o", "json", "--org", "https://dev.azure.com/demo-org"], "exit": 1, "stderr": "ERROR: VS800075: The project with id 'Demo Project' does not exist, or you do not have permission to access it.\n"},
+        {"argv": ["az", "boards", "work-item", "show", "--id", "1086", "--expand", "relations", "-o", "json", "--org", "https://dev.azure.com/demo-org"], "stdout": "az-show-1086.json"},
+        {"argv": ["az", "boards", "work-item", "show", "--id", "1000", "--expand", "relations", "-o", "json", "--org", "https://dev.azure.com/demo-org"], "stdout": "az-show-1000.json"},
+        {"argv": ["az", "boards", "work-item", "show", "--id", "1090", "--expand", "relations", "-o", "json", "--org", "https://dev.azure.com/demo-org"], "stdout": "az-show-1090.json"}
+      ]
+    },
+    {
+      "name": "ado-short",
+      "args": ["ado#1090"],
+      "calls": [
+        {"argv": ["az", "boards", "work-item", "show", "--id", "1090", "--expand", "relations", "-o", "json"], "stdout": "az-show-1090.json"},
+        {"argv": ["az", "devops", "invoke", "--area", "wit", "--resource", "comments", "--route-parameters", "project=Demo Project", "workItemId=1090", "--api-version", "7.1-preview", "-o", "json"], "stdout": "az-comments-empty.json"}
+      ]
+    },
+    {
+      "name": "gh-url-issue",
+      "args": ["https://github.com/benkemt/demo-app/issues/12"],
+      "calls": [
+        {"argv": ["gh", "issue", "view", "12", "-R", "benkemt/demo-app", "--json", "number,title,body,state,url,labels,comments"], "stdout": "gh-issue-12.json"},
+        {"argv": ["gh", "api", "repos/benkemt/demo-app/issues/12/sub_issues", "--paginate"], "stdout": "gh-sub-issues-12.json"},
+        {"argv": ["gh", "issue", "view", "13", "-R", "benkemt/demo-app", "--json", "number,title,body,state,url,labels,comments"], "stdout": "gh-issue-13.json"},
+        {"argv": ["gh", "issue", "view", "15", "-R", "benkemt/demo-app", "--json", "number,title,body,state,url,labels,comments"], "stdout": "gh-issue-15.json"}
+      ]
+    },
+    {
+      "name": "gh-short",
+      "args": ["gh#20", "--root", "./out/"],
+      "calls": [
+        {"argv": ["gh", "repo", "view", "--json", "nameWithOwner"], "stdout": "gh-repo-view.json"},
+        {"argv": ["gh", "issue", "view", "20", "-R", "benkemt/demo-app", "--json", "number,title,body,state,url,labels,comments"], "stdout": "gh-issue-20.json"},
+        {"argv": ["gh", "api", "repos/benkemt/demo-app/issues/20/sub_issues", "--paginate"], "text": ""}
+      ]
+    },
+    {
+      "name": "force",
+      "args": ["https://github.com/benkemt/demo-app/issues/30", "--root", "specs", "--force"],
+      "files": {"specs/gh-30/source.md": "old\n", "specs/gh-30/answers.md": "kept\n"},
+      "calls": [
+        {"argv": ["gh", "issue", "view", "30", "-R", "benkemt/demo-app", "--json", "number,title,body,state,url,labels,comments"], "stdout": "gh-issue-30.json"},
+        {"argv": ["gh", "api", "repos/benkemt/demo-app/issues/30/sub_issues", "--paginate"], "text": "[]\n"}
+      ]
+    },
+    {
+      "name": "cli-failure",
+      "args": ["ado#4040"],
+      "calls": [
+        {"argv": ["az", "boards", "work-item", "show", "--id", "4040", "--expand", "relations", "-o", "json"], "exit": 1, "stderr": "ERROR: TF401232: Work item 4040 does not exist, or you do not have permissions to read it.\n"}
+      ]
+    },
+    {
+      "name": "not-on-path",
+      "args": ["ado#1084"],
+      "notOnPath": ["az"],
+      "calls": []
+    },
+    {
+      "name": "bad-argument",
+      "args": ["jira#5"],
+      "calls": []
+    },
+    {
+      "name": "folder-exists",
+      "args": ["gh#12"],
+      "files": {"specs/gh-12/notes.md": "mine\n"},
+      "calls": []
+    }
+  ],
+  "toText": [
+    "<div>a&nbsp;b</div>",
+    "&amp copy &copy2026 &notit; &AMP; &unknown;",
+    "&#128;&#x1F600;&#0;&#xD800;&#1;&#65",
+    "<p>&#128;&#x1F600;&#0;&#xD800;&#1;&#65;&#x110000;&#xfffe;</p>",
+    "<script>if (a<b) x='&amp;'</script>after",
+    "<textarea>&amp;lt;x&gt;</textarea><p>end</p>",
+    "line<br/>next<br />last",
+    "<!DOCTYPE html><html><body><p>x</p></body></html>",
+    "a < b and c > d",
+    "<p>kept</p>Tom&Jerry",
+    "<p>kept</p>Tom & Jerry",
+    "text <div class='x",
+    "<p>x</p><!-- open comment",
+    "one\u2028two\u001cthree\rfour",
+    "<ul><li>a</li><li><b>b</b></li></ul>",
+    "<a href=\"x>y\">link</a> rest",
+    "<div title=a/>t</div>",
+    "<1abc>text</1abc>",
+    "</>gone</ >x</p >",
+    "<![CDATA[hidden]]>shown",
+    "<?php echo 1 ?>after",
+    "<h1>T</h1>\n\n\n\n<h2>U</h2>",
+    "   \u001f padded \u001c  ",
+    "<plaintext><b>raw</b>",
+    "<p>&amp;amp;</p>",
+    "<STYLE>p{}</style >x<TR>y"
+  ]
+}

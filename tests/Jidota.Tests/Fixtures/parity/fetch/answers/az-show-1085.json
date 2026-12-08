@@ -1,0 +1,31 @@
+{
+  "fields": {
+    "Microsoft.VSTS.Common.AcceptanceCriteria": "<ul><li>Header row first</li><li>Quotes doubled: &quot;a&quot;&quot;b&quot;</li></ul>",
+    "System.Description": "<div>Write one CSV line per run.</div>Then flush the file for R&D",
+    "System.State": "New",
+    "System.TeamProject": "Demo Project",
+    "System.Title": "CSV writer",
+    "System.WorkItemType": "User Story"
+  },
+  "id": 1085,
+  "relations": [
+    {
+      "attributes": {
+        "isLocked": false,
+        "name": "Parent"
+      },
+      "rel": "System.LinkTypes.Hierarchy-Reverse",
+      "url": "https://dev.azure.com/demo-org/_apis/wit/workItems/1084"
+    },
+    {
+      "attributes": {
+        "isLocked": false,
+        "name": "Child"
+      },
+      "rel": "System.LinkTypes.Hierarchy-Forward",
+      "url": "https://dev.azure.com/demo-org/_apis/wit/workItems/1087"
+    }
+  ],
+  "rev": 2,
+  "url": "https://dev.azure.com/demo-org/0f1e2d3c-4b5a-6978-8a9b-0c1d2e3f4a5b/_apis/wit/workItems/1085"
+}

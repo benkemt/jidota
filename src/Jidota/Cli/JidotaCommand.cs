@@ -6,8 +6,8 @@ namespace Jidota.Cli;
 /// <summary>
 /// The root command `jidota`. One System.CommandLine parser for jidota and all its subcommands
 /// (ARCHITECTURE.md §2.2). Subcommands: <c>init</c> (ticket 13); <c>start</c>, <c>stop</c>, <c>status</c>, <c>resume</c>,
-/// <c>run</c>, <c>approve</c>, <c>rework</c>, <c>cancel</c>, <c>clean</c> and the internal <c>serve</c> (ticket 32); the
-/// others are added by tickets 36–41.
+/// <c>run</c>, <c>approve</c>, <c>rework</c>, <c>cancel</c>, <c>clean</c> and the internal <c>serve</c> (ticket 32); <c>spec fetch</c>
+/// (ticket 36); the others are added by tickets 37–41.
 /// </summary>
 internal static class JidotaCommand
 {
@@ -24,6 +24,26 @@ internal static class JidotaCommand
             root.Subcommands.Add(command);
         root.Subcommands.Add(CleanCommand.Create(paths));
         root.Subcommands.Add(ServeCommand.Create(paths));
+        root.Subcommands.Add(SpecCommand.Create());
         return root;
+    }
+
+    /// <summary>
+    /// Parses and runs <paramref name="args"/>. A parse error of a <see cref="PortedScriptCommand"/> exits 2 with the error on
+    /// stderr and nothing on stdout, as <c>argparse</c> does in the script it replaces (§6 Compatibility): no help, no typo
+    /// suggestion, which System.CommandLine writes on stdout.
+    /// </summary>
+    public static int Invoke(string[] args, InvocationConfiguration? configuration = null) => Invoke(Create(), args, configuration);
+
+    /// <inheritdoc cref="Invoke(string[], InvocationConfiguration?)"/>
+    internal static int Invoke(RootCommand root, string[] args, InvocationConfiguration? configuration)
+    {
+        var parse = root.Parse(args);
+        if (parse.Action is not System.CommandLine.Invocation.ParseErrorAction error || parse.CommandResult.Command is not PortedScriptCommand)
+            return parse.Invoke(configuration);
+        error.ShowHelp = false;
+        error.ShowTypoCorrections = false;
+        parse.Invoke(configuration);
+        return 2;
     }
 }

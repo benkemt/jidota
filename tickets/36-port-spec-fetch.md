@@ -1,5 +1,6 @@
 # 36 — Port `fetch_source.py` to `jidota spec fetch`
 
+**Status:** done
 **Depends on:** 07, 09
 **Reference:** ARCHITECTURE.md §4 (Spec/), §6 (Commands, Compatibility), §12 (Invariant 12);
 feature "JidoTa operated from one command"
@@ -51,6 +52,6 @@ the one the Python script wrote for the same item.
 
 ## Acceptance criteria
 
-- [ ] Same arguments, same `source.md`, same exit codes as `fetch_source.py`
-- [ ] Only direct children are read, with the state rules above
-- [ ] Golden-file parity tests run in the pipeline without `az` or `gh`
+- [x] Same arguments, same `source.md`, same exit codes as `fetch_source.py`
+- [x] Only direct children are read, with the state rules above
+- [x] Golden-file parity tests run in the pipeline without `az` or `gh`

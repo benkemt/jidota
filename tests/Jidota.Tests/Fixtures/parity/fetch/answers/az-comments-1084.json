@@ -1,0 +1,28 @@
+{
+  "comments": [
+    {
+      "commentId": 2,
+      "createdBy": {
+        "displayName": "Grace Hopper",
+        "uniqueName": "grace@example.com"
+      },
+      "createdDate": "2026-12-01T16:45:10.123Z",
+      "text": "<div>Agreed.&nbsp;Keep UTF-8 without BOM.</div>",
+      "version": 1,
+      "workItemId": 1084
+    },
+    {
+      "commentId": 1,
+      "createdBy": {
+        "displayName": "Ada Lovelace",
+        "uniqueName": "ada@example.com"
+      },
+      "createdDate": "2026-11-30T10:11:12.345Z",
+      "text": "<p>Should totals be a last row?</p><p>Or a separate file?</p>",
+      "version": 1,
+      "workItemId": 1084
+    }
+  ],
+  "count": 2,
+  "totalCount": 2
+}
