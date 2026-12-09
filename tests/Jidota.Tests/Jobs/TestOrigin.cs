@@ -7,11 +7,12 @@ internal static class TestOrigin
 {
     /// <summary>
     /// A bare origin at <c>&lt;root&gt;/remote/github.com/owner/&lt;name&gt;.git</c>, a code_repo the git host accepts, with one
-    /// commit on main. Returns its path with forward slashes, as a ticket's <c>code_repo</c>.
+    /// commit on main. Returns its path with forward slashes, as a ticket's <c>code_repo</c>. <paramref name="under"/> and
+    /// <paramref name="extension"/> give another remote form, such as <c>dev.azure.com/org/proj/_git/&lt;name&gt;</c> (ticket 44).
     /// </summary>
-    public static string Create(string root, string name)
+    public static string Create(string root, string name, string under = "github.com/owner", string extension = ".git")
     {
-        var origin = Path.Combine(root, "remote", "github.com", "owner", name + ".git");
+        var origin = Path.Combine([root, "remote", .. under.Split('/'), name + extension]);
         var seed = Path.Combine(root, "seed-" + name);
         Git(root, "init", "--bare", "--initial-branch=main", origin);
         Git(root, "init", "--initial-branch=main", seed);

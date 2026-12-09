@@ -1,0 +1,32 @@
+# The test suite of jidota (ticket 44): every test but Category=Manual, with only the .NET SDK, git and Docker.
+# Ubuntu only: Windows runners do not run the Linux containers of Testcontainers (PostgreSQL).
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      # The SDK of global.json; git and Docker are already on the runner.
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Test
+        run: dotnet test jidota.slnx --filter "Category!=Manual" --logger "trx;LogFileName=tests.trx" --results-directory TestResults
+
+      - name: Keep the test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: TestResults/

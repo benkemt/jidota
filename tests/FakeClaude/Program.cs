@@ -8,10 +8,15 @@ using System.Text.RegularExpressions;
 // writes files and runs git.
 //
 // Each call, in this order:
+//   0. with FAKE_CLAUDE_DATABASE (a PostgreSQL connection string, ticket 44), reads the end status of
+//      the agent_runs row of its session (--session-id or --resume) as the process starts, for
+//      Invariant 3; recorded with the call, null when there is no row;
 //   1. appends its argv, working directory and process id to <scenario>.argv.json (a JSON array,
 //      one entry per call), which also numbers the call;
-//   2. takes the scenario of that call: the scenario file is one scenario (every call) or a list
-//      consumed in order, one per call (build, then reviewers, then approver);
+//   2. takes the scenario of that call: the scenario file is one scenario (every call), a list
+//      consumed in order, one per call (build, then reviewers, then approver), or an object
+//      {"agents": {"<agent>": scenario}} chosen by the agent of the call (the <agent> of
+//      --append-system-prompt-file system-<agent>.md), for jobs running side by side (ticket 44);
 //   3. prints the lines of `stdout` byte for byte, with `lineDelayMs` between lines;
 //   4. writes each file of `writeFiles`;
 //   5. with `commit`, adds a change and a commit in the worktree, as a builder does;
@@ -25,8 +30,9 @@ try
     var scenarioPath = Environment.GetEnvironmentVariable("FAKE_CLAUDE_SCENARIO") is { Length: > 0 } named
         ? Path.GetFullPath(named)
         : throw new ScenarioException("FAKE_CLAUDE_SCENARIO is not set");
-    var call = CallLog.Append(scenarioPath, args);
-    var scenario = Scenario.Load(scenarioPath, call);
+    var runRow = await RunRow.ReadAsync(args);
+    var call = CallLog.Append(scenarioPath, args, runRow);
+    var scenario = Scenario.Load(scenarioPath, call, Agent.Of(args));
     var prompt = Prompt.Of(args);
 
     if (scenario.Stdout is { } stdout)
@@ -116,8 +122,50 @@ static string RunGit(string workingDirectory, bool check, string[] arguments)
 /// <summary>A scenario that cannot be followed: exit 2, the reason on stderr.</summary>
 internal sealed class ScenarioException(string message) : Exception(message);
 
-/// <summary>One call as recorded in <c>&lt;scenario&gt;.argv.json</c>, for the tests of ticket 18.</summary>
-internal sealed record CallRecord(string[] Args, string WorkingDirectory, int ProcessId);
+/// <summary>
+/// One call as recorded in <c>&lt;scenario&gt;.argv.json</c>, for the tests of ticket 18; <paramref name="RunRow"/> is the end
+/// status of the call's <c>agent_runs</c> row as the process started (ticket 44), absent without FAKE_CLAUDE_DATABASE.
+/// </summary>
+internal sealed record CallRecord(string[] Args, string WorkingDirectory, int ProcessId,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? RunRow = null);
+
+/// <summary>The agent of a call: <c>&lt;agent&gt;</c> of <c>--append-system-prompt-file …/system-&lt;agent&gt;.md</c> (ticket 18).</summary>
+internal static class Agent
+{
+    public static string? Of(string[] args)
+    {
+        var at = Array.IndexOf(args, "--append-system-prompt-file");
+        if (at < 0 || at + 1 >= args.Length)
+            return null;
+        var name = Path.GetFileNameWithoutExtension(args[at + 1]);
+        return name.StartsWith("system-", StringComparison.Ordinal) ? name["system-".Length..] : null;
+    }
+}
+
+/// <summary>
+/// Invariant 3 seen from the agent's side (ticket 44): the <c>agent_runs</c> row of the session this process was started
+/// with, read before anything else. "running" proves the row was written before the process started.
+/// </summary>
+internal static class RunRow
+{
+    public const string Missing = "missing";
+
+    public static async Task<string?> ReadAsync(string[] args)
+    {
+        if (Environment.GetEnvironmentVariable("FAKE_CLAUDE_DATABASE") is not { Length: > 0 } connectionString)
+            return null;
+        var at = Array.FindIndex(args, a => a is "--session-id" or "--resume");
+        if (at < 0 || at + 1 >= args.Length || !Guid.TryParse(args[at + 1], out var session))
+            return Missing;
+        await using var connection = new Npgsql.NpgsqlConnection(connectionString);
+        await connection.OpenAsync();
+        // The last row of the session: a rework resumes the builder's session, whose earlier runs are closed.
+        await using var command = new Npgsql.NpgsqlCommand(
+            "SELECT end_status FROM agent_runs WHERE session_id = @session ORDER BY id DESC LIMIT 1", connection);
+        command.Parameters.AddWithValue("session", session);
+        return await command.ExecuteScalarAsync() as string ?? Missing;
+    }
+}
 
 internal static class CallLog
 {
@@ -128,7 +176,7 @@ internal static class CallLog
     /// exclusively while it is read and rewritten: reviewers run in parallel (§7.4), and two calls must
     /// neither take the same scenario of a list nor lose each other's entry.
     /// </summary>
-    public static int Append(string scenarioPath, string[] args)
+    public static int Append(string scenarioPath, string[] args, string? runRow = null)
     {
         var path = scenarioPath + ".argv.json";
         var deadline = DateTime.UtcNow.AddSeconds(30);
@@ -138,7 +186,7 @@ internal static class CallLog
             {
                 using var file = new FileStream(path, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
                 var calls = file.Length == 0 ? [] : JsonSerializer.Deserialize<List<CallRecord>>(file, Json) ?? [];
-                calls.Add(new CallRecord(args, Environment.CurrentDirectory, Environment.ProcessId));
+                calls.Add(new CallRecord(args, Environment.CurrentDirectory, Environment.ProcessId, runRow));
                 file.SetLength(0);
                 JsonSerializer.Serialize(file, calls, Json);
                 return calls.Count - 1;
@@ -169,8 +217,11 @@ internal sealed record Scenario
     public int ExitCode { get; init; }
     public bool Hang { get; init; }
 
-    /// <summary>The scenario of call <paramref name="call"/>: the only one, or the next of the list.</summary>
-    public static Scenario Load(string path, int call)
+    /// <summary>
+    /// The scenario of call <paramref name="call"/>: the only one, the next of the list, or the one of
+    /// <paramref name="agent"/> in an <c>agents</c> object.
+    /// </summary>
+    public static Scenario Load(string path, int call, string? agent = null)
     {
         if (!File.Exists(path))
             throw new ScenarioException($"scenario not found: {path}");
@@ -178,6 +229,10 @@ internal sealed record Scenario
         {
             using var document = JsonDocument.Parse(File.ReadAllText(path));
             var root = document.RootElement;
+            if (root.ValueKind == JsonValueKind.Object && root.TryGetProperty("agents", out var agents))
+                return agent is not null && agents.TryGetProperty(agent, out var mine)
+                    ? mine.Deserialize<Scenario>(Json)!
+                    : throw new ScenarioException($"no scenario for agent {agent ?? "(none)"}");
             if (root.ValueKind != JsonValueKind.Array)
                 return root.Deserialize<Scenario>(Json)!;
             if (call >= root.GetArrayLength())

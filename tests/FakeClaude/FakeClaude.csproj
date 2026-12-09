@@ -14,4 +14,9 @@
     <AssemblyName>FakeClaude</AssemblyName>
   </PropertyGroup>
 
+  <ItemGroup>
+    <!-- Invariant 3 (ticket 44): reads its agent_runs row as it starts. The version jidota's EF Core provider brings. -->
+    <PackageReference Include="Npgsql" Version="10.0.4" />
+  </ItemGroup>
+
 </Project>
