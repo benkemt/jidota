@@ -12,7 +12,7 @@ You turn the document of `$ARGUMENTS` into Azure DevOps work items that always l
 Run from the root of the repository the document is about. Below, `W` stands for:
 
 ```
-python "${CLAUDE_SKILL_DIR}/scripts/workitems.py"
+jidota workitems
 ```
 
 Every `W` command prints JSON. Exit codes: 0 ok, 1 error, 3 the plan breaks a rule.

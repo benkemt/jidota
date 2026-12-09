@@ -1,5 +1,6 @@
 # 42 — Interactive skills call `jidota`; Python and the code-factory skill removed
 
+**Status:** done
 **Depends on:** 36, 37, 38, 39, 40, 41
 **Reference:** ARCHITECTURE.md §1 (no Python is needed), §2.1 (Factory/ packaged with the tool);
 features (decisions: no Python left, `/jidota:code-factory` removed, interactive skills stay),
@@ -31,6 +32,11 @@ factory skill gone now that `jidota` is the orchestrator.
    `Factory/agents/` unchanged.
 4. Remove the code-factory skill from `.claude-plugin/plugin.json` if it is listed there.
 5. Before removing a script, check that its golden files exist (tickets 36–41).
+6. Scope of the first automated test (decided by the owner on 2026-12-09): no file anywhere under
+   `Factory/` has a `.py` name, and no file under `Factory/skills/` or `Factory/.claude-plugin/`
+   contains `python ` or `.py`. `Factory/agents/` stays unchanged even though `builder.md` and
+   `ticket-writer.md` still name `factory.py` and `ticket_graph.py`; `Factory/README.md` and
+   `Factory/FACTORY_BUILD_PROMPT.md` are left to ticket 43.
 
 ## Automated tests
 
@@ -49,7 +55,7 @@ no Python).
 
 ## Acceptance criteria
 
-- [ ] Every script call of the three skills is a `jidota` subcommand
-- [ ] No Python file is left in the plugin
-- [ ] The code-factory skill is removed; the agents are unchanged
-- [ ] The spec factory states that the destination comes from `jidota init`
+- [x] Every script call of the three skills is a `jidota` subcommand
+- [x] No Python file is left in the plugin
+- [x] The code-factory skill is removed; the agents are unchanged
+- [x] The spec factory states that the destination comes from `jidota init`

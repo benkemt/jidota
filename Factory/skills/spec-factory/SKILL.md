@@ -1,7 +1,7 @@
 ---
 name: spec-factory
 description: Turn an Azure DevOps work item or a GitHub issue, with its direct children in state New, into one spec and its child tickets, published as GitHub issues (spec issue + sub-issues). Asks the user the consequential questions once, then runs the spec-writer and ticket-writer agents.
-argument-hint: <ado#ID | ADO work item URL | gh#N | GitHub issue URL> [--repo owner/repo] [--project owner/number]
+argument-hint: <ado#ID | ADO work item URL | gh#N | GitHub issue URL>
 disable-model-invocation: true
 ---
 
@@ -9,15 +9,15 @@ disable-model-invocation: true
 
 You are the orchestrator. You run the loop below for the arguments `$ARGUMENTS`; the agents do the reading and the writing. You are the only one who talks to the user.
 
-The first word of the arguments is the **source**. It may be followed by `--repo owner/repo` (the GitHub repository that receives the spec and ticket issues) and `--project owner/number` (a GitHub Project the issues are added to). Pass these two options, when given, to every `publish_github.py` call below.
+The arguments are the **source**. The destination is not an argument: the spec and ticket issues go to the issues repository and the GitHub Project of the jidota configuration, written by `jidota init` (`jidota spec publish` takes no `--repo` / `--project`, and no `~/.claude/spec-factory.json` is read). `jidota init` must have run on this machine before the spec factory can publish.
 
 Run from the root of the repository whose code the work item changes, wherever that repository is hosted (Azure DevOps Repos or GitHub): the agents read that code. The issues may live in another repository. Before step 1, run:
 
 ```
-python "${CLAUDE_SKILL_DIR}/scripts/publish_github.py" --target [--repo …] [--project …]
+jidota spec publish --target
 ```
 
-Tell the user the repository and project that will receive the issues. Exit 1 means no destination is known: show the message and stop.
+Tell the user the repository and project that will receive the issues. Exit 1 means no destination is known — `jidota init` has not run, or its configuration cannot be read: show the message, tell the user to run `jidota init`, and stop.
 
 ```
 source item ──▶ spec-writer (research) ──▶ questions to the user ──▶ spec-writer (write)
@@ -33,19 +33,19 @@ Rules for the whole run:
 
 | File | Written by |
 |---|---|
-| `source.md` | step 1, `fetch_source.py` |
+| `source.md` | step 1, `jidota spec fetch` |
 | `research.md` | step 2, spec-writer |
 | `answers.md` | step 3, you |
 | `spec.md` | steps 4–5, spec-writer |
 | `tickets/T<n>.md`, `plan.md` | step 6, ticket-writer |
-| `published.json` | step 7, `publish_github.py` |
+| `published.json` | step 7, `jidota spec publish` (the issues created, so that a second run creates only what is missing; not a destination) |
 
 ## 1. Read the source
 
 If there is no source, give the accepted forms and stop: `ado#<id>` (uses `az devops configure --defaults`), `https://dev.azure.com/<org>/<project>/_workitems/edit/<id>`, `gh#<n>` (current repository), `https://github.com/<owner>/<repo>/issues/<n>`.
 
 ```
-python "${CLAUDE_SKILL_DIR}/scripts/fetch_source.py" "<source>"
+jidota spec fetch "<source>"
 ```
 
 - Exit 0: it prints the folder `specs/<slug>`. Tell the user which items were read (the table at the top of `source.md`) and which children were left out.
@@ -108,7 +108,7 @@ If `plan.md` has a `## Blocked` section, show it and go back to step 5 with thos
 Then check the result yourself:
 
 ```
-python "${CLAUDE_SKILL_DIR}/scripts/ticket_graph.py" specs/<slug>/tickets
+jidota spec graph specs/<slug>/tickets
 ```
 
 - Exit 2: launch `jidota:ticket-writer` once more with `Spec folder: specs/<slug>/. The graph check failed: <output>`. If it fails again, show the output and stop.
@@ -121,16 +121,16 @@ Check AC coverage: every `AC-n` in `spec.md` appears in at least one `tickets/T*
 Show the waves, the ticket list (id, title, `[HUMAN]`, depends_on), the warnings, the uncovered ACs, and the output of:
 
 ```
-python "${CLAUDE_SKILL_DIR}/scripts/publish_github.py" specs/<slug> --dry-run [--repo …] [--project …]
+jidota spec publish specs/<slug> --dry-run
 ```
 
-Ask with AskUserQuestion: **Publish to <repo> (+ project <project>)** or **Stop** (the files stay local). On Publish:
+Ask with AskUserQuestion: **Publish to <repo> + project <project>** (the destination of the jidota configuration) or **Stop** (the files stay local). On Publish:
 
 ```
-python "${CLAUDE_SKILL_DIR}/scripts/publish_github.py" specs/<slug> [--repo …] [--project …]
+jidota spec publish specs/<slug>
 ```
 
-- Exit 0: the spec issue exists, each ticket is a sub-issue of it, every issue is in the project when one is set, `parent_spec` / `key` are written in the tickets and `child_specs` in the spec.
+- Exit 0: the spec issue exists, each ticket is a sub-issue of it, every issue is in the project of the jidota configuration, `parent_spec` / `key` are written in the tickets and `child_specs` in the spec.
 - Exit 1 or 2: show the error. Running the same command again creates only what is missing. A missing `project` scope is fixed by the user with `! gh auth refresh -s project`.
 
 Run the graph check of step 6 again: it must still exit 0.

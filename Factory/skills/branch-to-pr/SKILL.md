@@ -12,7 +12,7 @@ You turn the work of one branch into a draft pull request for `$ARGUMENTS`. A sc
 Run from the root of the code repository. Below, `B` stands for:
 
 ```
-python "${CLAUDE_SKILL_DIR}/scripts/branch_to_pr.py"
+jidota pr
 ```
 
 Every `B` command prints JSON. Exit codes: 0 ok, 1 error, 2 nothing to propose.
