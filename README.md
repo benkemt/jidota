@@ -73,7 +73,7 @@ Each status answers one question: **who has to act now?**
 | In progress | **Agent in progress** | The agent | The orchestrator, before dispatch |
 | In progress | **Blocked** | The human | The orchestrator (agent stopped, or technical failure) |
 | In progress | **Needs review** | The human | The orchestrator (agent finished) |
-| Closed | **Done** | Nobody | The human, after review and merge |
+| Closed | **Done** | Nobody | The orchestrator, when the human merges the PR: the merge is the approval |
 | Closed | **Canceled** | Nobody | The human |
 
 Principles:

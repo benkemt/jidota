@@ -82,30 +82,40 @@ public partial class PluginSkillsTests
         foreach (var file in Directory.EnumerateFiles(Path.Combine(Factory, "skills"), "SKILL.md", SearchOption.AllDirectories))
         {
             var skill = Path.GetFileName(Path.GetDirectoryName(file)!);
-            var text = File.ReadAllText(file).Replace("\r\n", "\n");
-            var aliases = AliasDefinition().Matches(text).ToDictionary(m => m.Groups[1].Value, m => m.Groups[2].Value.Trim());
-
-            var written = CodeBlock().Matches(text)
-                .SelectMany(block => block.Groups[1].Value.Split('\n'))
-                .Concat(InlineCode().Matches(text).Select(span => span.Groups[1].Value))
-                .Select(line => line.Trim())
-                .Select(line => aliases.FirstOrDefault(alias => line == alias.Key || line.StartsWith(alias.Key + " ", StringComparison.Ordinal)) is { Key: not null } alias
-                    ? alias.Value + line[alias.Key.Length..]
-                    : line)
-                .Where(line => line.StartsWith("jidota ", StringComparison.Ordinal))
-                .Distinct();
-
-            foreach (var line in written)
-            {
-                var tokens = Token().Matches(line).Select(t => t.Value.Trim('[', ']')).Where(t => t.Length > 0).Skip(1).ToArray();
-                var path = tokens.TakeWhile(t => Word().IsMatch(t)).ToArray();
-                var options = tokens.Where(t => t.StartsWith("--", StringComparison.Ordinal)).ToArray();
-                yield return (skill, line, path, options);
-            }
+            foreach (var (written, path, options) in JidotaCommands(File.ReadAllText(file)))
+                yield return (skill, written, path, options);
         }
     }
 
-    private static string RepositoryRoot()
+    /// <summary>
+    /// The <c>jidota …</c> commands written in one Markdown text, as <see cref="SkillCommands"/> describes them; also read by
+    /// <see cref="DocumentationTests"/> for the READMEs (ticket 43).
+    /// </summary>
+    internal static IEnumerable<(string Written, string[] Path, string[] Options)> JidotaCommands(string text)
+    {
+        text = text.Replace("\r\n", "\n");
+        var aliases = AliasDefinition().Matches(text).ToDictionary(m => m.Groups[1].Value, m => m.Groups[2].Value.Trim());
+
+        var written = CodeBlock().Matches(text)
+            .SelectMany(block => block.Groups[1].Value.Split('\n'))
+            .Concat(InlineCode().Matches(text).Select(span => span.Groups[1].Value))
+            .Select(line => line.Trim())
+            .Select(line => aliases.FirstOrDefault(alias => line == alias.Key || line.StartsWith(alias.Key + " ", StringComparison.Ordinal)) is { Key: not null } alias
+                ? alias.Value + line[alias.Key.Length..]
+                : line)
+            .Where(line => line.StartsWith("jidota ", StringComparison.Ordinal))
+            .Distinct();
+
+        foreach (var line in written)
+        {
+            var tokens = Token().Matches(line).Select(t => t.Value.Trim('[', ']')).Where(t => t.Length > 0).Skip(1).ToArray();
+            var path = tokens.TakeWhile(t => Word().IsMatch(t)).ToArray();
+            var options = tokens.Where(t => t.StartsWith("--", StringComparison.Ordinal)).ToArray();
+            yield return (line, path, options);
+        }
+    }
+
+    internal static string RepositoryRoot()
     {
         for (var folder = new DirectoryInfo(AppContext.BaseDirectory); folder is not null; folder = folder.Parent)
             if (File.Exists(Path.Combine(folder.FullName, "jidota.slnx")))

@@ -1,5 +1,6 @@
 # 43 — Align the documentation
 
+**Status:** done
 **Depends on:** 32, 33, 42
 **Reference:** features "Documents to align when this is built"; ARCHITECTURE.md §1 (Purpose and
 scope, Non-goals)
@@ -22,6 +23,15 @@ Make the repository's documents describe what `jidota` does now, so nobody follo
 Add to `Factory/README.md` how to install and start `jidota` (`dotnet tool install`, `jidota init`,
 `jidota start`, `jidota status` for the dashboard URL), taken from the commands of ticket 32.
 
+Files the table does not list (decided by the owner on 2026-12-09):
+
+| File | Change |
+|---|---|
+| `Factory/FACTORY_BUILD_PROMPT.md`, `Factory/SPEC_FACTORY_BUILD_PROMPT.md` | removed (they stay in the git history); `Factory/README.md` no longer lists them |
+| `Factory/agents/builder.md` | "`factory.py new` created it" becomes "`jidota` created it"; nothing else in the agents changes |
+| `ARCHITECTURE.md` | unchanged, and left out of the scan: its mentions of `factory.py` say what `jidota` replaces |
+| `tests/` | left out of the scan: the fixture READMEs record where the golden files come from |
+
 ## Automated tests
 
 - `Category=Unit`: no Markdown file of the repository outside `docs/features/` and `tickets/`
@@ -34,6 +44,6 @@ Read `README.md` and `Factory/README.md` from the top: every command shown exist
 
 ## Acceptance criteria
 
-- [ ] Each row of the table is done
-- [ ] No document still describes the Python code factory
-- [ ] The install and start commands are documented
+- [x] Each row of the table is done
+- [x] No document still describes the Python code factory
+- [x] The install and start commands are documented

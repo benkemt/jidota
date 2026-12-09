@@ -4,12 +4,14 @@ Prototype of a deterministic scheduler for implementation tickets: given a folde
 list of tickets already merged, it says which tickets can start now, and which of them go to a
 sub-agent or to a human.
 
-The same logic exists twice, with identical output:
+The graph is computed by `jidota spec graph`, the command the spec factory runs. The Python script
+it started from stays in this folder as the prototype only: nothing in JidoTa runs it, and JidoTa
+needs no Python.
 
-| Folder | Implementation |
+| Folder | Content |
 |---|---|
-| [`PyGraph/`](PyGraph/) | Python 3.9+ script (`graphlib`, PyYAML) |
 | [`src/Jidota/Spec/`](../src/Jidota/Spec/) | `jidota spec graph`, .NET 10 (YamlDotNet); formerly the `GraphNet/` console app of this folder |
+| [`PyGraph/`](PyGraph/) | The prototype, a Python script (`graphlib`, PyYAML), kept for reference |
 | [`tickets/`](tickets/) | Five sample tickets |
 
 ## The idea
@@ -116,14 +118,9 @@ a group written by hand can only disagree with both.
 
 ## Usage
 
-Run from this folder. Both implementations take the same arguments.
+Run from this folder, with the `jidota` tool installed ([Factory/README.md](../Factory/README.md)).
 
 ```powershell
-# Python (needs PyYAML)
-python PyGraph/ticket_graph.py tickets/
-python PyGraph/ticket_graph.py tickets/ --merged T1,T3 --in-progress T4
-
-# .NET 10 (the jidota tool)
 jidota spec graph tickets/
 jidota spec graph tickets/ --merged T1,T3 --in-progress T4
 ```
@@ -138,10 +135,10 @@ jidota spec graph tickets/ --merged T1,T3 --in-progress T4
 
 Exit code: `0` valid graph, `2` invalid graph or bad arguments.
 
-## Differences between the two implementations
+## Differences with the prototype
 
-The text, Mermaid and JSON outputs are the same, error messages and exit codes included. Two
-deliberate differences:
+The prototype takes the same arguments. The text, Mermaid and JSON outputs are the same, error
+messages and exit codes included. Two deliberate differences:
 
 - **Cycle path.** .NET always reports the same path. Python reports the path found by `graphlib`,
   which depends on the iteration order of sets and can change from one run to the next.
