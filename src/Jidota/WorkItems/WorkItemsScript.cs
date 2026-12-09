@@ -18,7 +18,7 @@ internal sealed class WorkItemsException(string message, int code = WorkItemsScr
 }
 
 /// <summary>
-/// <c>jidota workitems target | check</c>, ported from <c>workitems.py</c> of the workitems skill (ticket 40): the same
+/// <c>jidota workitems target | check | create</c>, ported from <c>workitems.py</c> of the workitems skill (tickets 40, 41): the same
 /// arguments, the same files in <c>.git/workitems/&lt;document&gt;/</c>, the same JSON on stdout and the same exit codes —
 /// 0 ok, 1 error, 3 the plan breaks a rule (Invariant 12; <c>skills/workitems/SKILL.md</c> routes on them). The script
 /// imported <c>factory.py</c> for git and the origin patterns; this uses the working-copy git and the Azure DevOps host.
@@ -28,7 +28,7 @@ internal sealed class WorkItemsException(string message, int code = WorkItemsScr
 /// values, area and iteration paths, the backlog items changed in the last 180 days — and writes <c>target.json</c>.
 /// <c>check</c> validates the <c>plan.json</c> the session wrote against the rules (<see cref="PlanRules"/>), writes
 /// <c>proposal.md</c>, the view the user approves, and records in <c>checked.json</c> the fingerprint of the plan it
-/// validated, which <c>create</c> (ticket 41) requires before creating anything.
+/// validated, which <c>create</c> (<c>WorkItemsScript.Create.cs</c>) requires before creating anything.
 /// </remarks>
 internal sealed partial class WorkItemsScript(WorkingCopyGit git, AzureDevOpsHost azure, TimeProvider time)
 {

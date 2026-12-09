@@ -74,6 +74,43 @@ internal sealed partial class WorkItemsHarness : IDisposable
     public static JsonObject Golden(string kind, string name) =>
         JsonNode.Parse(File.ReadAllText(Path.Combine(Parity, "golden", kind, name, "result.json")))!.AsObject();
 
+    /// <summary>
+    /// The az of a create case, as <c>create_answer</c> of record.py: <c>az boards work-item create</c> gives a new id per item,
+    /// from <c>firstId</c> on across the steps of the case; <c>relation add</c> echoes the id; the n-th create or relation
+    /// call of the step listed in its <c>fail</c> gets the exit, stderr and stdout given there.
+    /// </summary>
+    internal sealed class CreateFake
+    {
+        private int _id = Cases["create"]!["firstId"]!.GetValue<int>() - 1;
+        private readonly Dictionary<string, int> _counts = [];
+        private JsonArray _fail = [];
+
+        /// <summary>The step that runs next: its failures, and the calls counted from zero.</summary>
+        public void Step(JsonObject step)
+        {
+            _fail = step["fail"]?.AsArray() ?? [];
+            _counts.Clear();
+        }
+
+        public ProcessResult? Answer(string[] argv)
+        {
+            string kind;
+            if (argv.Length >= 4 && argv[..4].SequenceEqual(["az", "boards", "work-item", "create"]))
+                kind = "create";
+            else if (argv.Length >= 5 && argv[..5].SequenceEqual(["az", "boards", "work-item", "relation", "add"]))
+                kind = "relation";
+            else
+                return null;
+            var n = _counts[kind] = _counts.GetValueOrDefault(kind) + 1;
+            if (_fail.FirstOrDefault(f => f!["call"]!.GetValue<string>() == kind && f["n"]!.GetValue<int>() == n) is { } fail)
+                return new ProcessResult(fail["exit"]?.GetValue<int>() ?? 0, fail["stdout"]?.GetValue<string>() ?? "", fail["stderr"]?.GetValue<string>() ?? "");
+            if (kind == "relation")
+                return new ProcessResult(0, $"{{\n  \"id\": {JsonSerializer.Serialize(argv[Array.IndexOf(argv, "--id") + 1])}\n}}\n", "");
+            _id++;
+            return new ProcessResult(0, $"{{\n  \"id\": {_id},\n  \"rev\": 1\n}}\n", "");
+        }
+    }
+
     private sealed class FixedTime(DateTimeOffset now) : TimeProvider
     {
         public override DateTimeOffset GetUtcNow() => now;
@@ -110,6 +147,9 @@ internal sealed partial class WorkItemsHarness : IDisposable
 
         public List<string[]> Made { get; } = [];
 
+        /// <summary>Answers a call that no answer of the case lists (the az writes of create), or <c>null</c>.</summary>
+        public Func<string[], ProcessResult?>? Fallback { get; set; }
+
         private static string Key(IEnumerable<string> argv) => string.Join('\x1f', argv);
 
         public void Answer(string[] argv, ProcessResult result) => _answers[Key(argv)] = result;
@@ -120,9 +160,9 @@ internal sealed partial class WorkItemsHarness : IDisposable
                 throw new ProcessStartException($"'{request.FileName}' not found on PATH");
             string[] argv = [request.FileName, .. request.Arguments];
             Made.Add(argv);
-            return _answers.TryGetValue(Key(argv), out var result)
-                ? Task.FromResult(result)
-                : throw new InvalidOperationException($"unexpected call: {string.Join(' ', argv)}");
+            if (!_answers.TryGetValue(Key(argv), out var result))
+                result = Fallback?.Invoke(argv) ?? throw new InvalidOperationException($"unexpected call: {string.Join(' ', argv)}");
+            return Task.FromResult(result);
         }
     }
 }

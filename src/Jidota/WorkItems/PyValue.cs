@@ -75,7 +75,7 @@ internal sealed class PyDict : PyValue
     /// <summary><c>d[key]</c>: a missing key is Python's <c>KeyError</c>, whose text is the key quoted.</summary>
     public PyValue this[string key]
     {
-        get => _values.TryGetValue(key, out var value) ? value : throw new PyShapeException(Py.Repr(new PyStr(key)));
+        get => _values.TryGetValue(key, out var value) ? value : throw new PyKeyError(key);
         set
         {
             if (!_values.ContainsKey(key))
@@ -89,7 +89,13 @@ internal sealed class PyDict : PyValue
 /// A plan, target or <c>az</c> answer not of the shape the script reads: the script stops there with a Python error
 /// (<c>KeyError</c>, <c>TypeError</c>, <c>AttributeError</c>), exit 1. The message is Python's.
 /// </summary>
-internal sealed class PyShapeException(string message) : Exception(message);
+internal class PyShapeException(string message) : Exception(message);
+
+/// <summary>
+/// Python's <c>KeyError</c>: <c>d[key]</c> on a dict without the key; its text is the key quoted. Told apart from the other
+/// shape errors because <c>create</c> catches it (<c>except (FactoryError, KeyError, json.JSONDecodeError)</c>, ticket 41).
+/// </summary>
+internal sealed class PyKeyError(string key) : PyShapeException(Py.Repr(new PyStr(key)));
 
 /// <summary>A dict key of Python: <c>1</c>, <c>1.0</c> and <c>True</c> are the same key; a list or a dict cannot be one.</summary>
 internal readonly record struct PyKey(string Canonical)

@@ -1997,6 +1997,665 @@
       }
     ]
   },
+  "create": {
+    "firstId": 2001,
+    "mutate": [
+      [
+        "del",
+        [
+          "@config-period-log"
+        ]
+      ],
+      [
+        "del",
+        [
+          "@config-period"
+        ]
+      ],
+      [
+        "del",
+        [
+          "@config"
+        ]
+      ],
+      [
+        "set",
+        [
+          "@sender-proxy",
+          "predecessors"
+        ],
+        [
+          "timer-exit"
+        ]
+      ]
+    ],
+    "cases": [
+      {
+        "name": "golden",
+        "steps": [
+          {
+            "args": [
+              "check",
+              "AUDIT.md"
+            ]
+          },
+          {
+            "args": [
+              "create",
+              "AUDIT.md",
+              "--dry-run"
+            ]
+          },
+          {
+            "args": [
+              "create",
+              "AUDIT.md"
+            ]
+          },
+          {
+            "args": [
+              "create",
+              "AUDIT.md"
+            ]
+          },
+          {
+            "args": [
+              "create",
+              "AUDIT.md"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "base-plan",
+        "mutate": [],
+        "steps": [
+          {
+            "args": [
+              "check",
+              "AUDIT.md"
+            ]
+          },
+          {
+            "args": [
+              "create",
+              "AUDIT.md",
+              "--dry-run"
+            ]
+          },
+          {
+            "args": [
+              "create",
+              "AUDIT.md",
+              "--batch",
+              "20"
+            ]
+          },
+          {
+            "args": [
+              "create",
+              "AUDIT.md",
+              "--batch",
+              "20"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "iteration",
+        "mutate": [
+          [
+            "del",
+            [
+              "@config-period-log"
+            ]
+          ],
+          [
+            "del",
+            [
+              "@config-period"
+            ]
+          ],
+          [
+            "del",
+            [
+              "@config"
+            ]
+          ],
+          [
+            "set",
+            [
+              "@sender-proxy",
+              "predecessors"
+            ],
+            [
+              "timer-exit"
+            ]
+          ],
+          [
+            "set",
+            [
+              "iteration"
+            ],
+            "Demo Project\\Sprint 2"
+          ],
+          [
+            "set",
+            [
+              "area"
+            ],
+            null
+          ]
+        ],
+        "steps": [
+          {
+            "args": [
+              "check",
+              "AUDIT.md"
+            ]
+          },
+          {
+            "args": [
+              "create",
+              "AUDIT.md",
+              "--dry-run"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "fail-4th",
+        "steps": [
+          {
+            "args": [
+              "check",
+              "AUDIT.md"
+            ]
+          },
+          {
+            "args": [
+              "create",
+              "AUDIT.md"
+            ],
+            "fail": [
+              {
+                "call": "create",
+                "n": 4,
+                "exit": 1,
+                "stderr": "ERROR: TF401320: Rule Error for field Title. Error code: Required, InvalidEmpty.\n"
+              }
+            ]
+          },
+          {
+            "args": [
+              "create",
+              "AUDIT.md"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "batch-2",
+        "steps": [
+          {
+            "args": [
+              "check",
+              "AUDIT.md"
+            ]
+          },
+          {
+            "args": [
+              "create",
+              "AUDIT.md",
+              "--batch",
+              "2"
+            ]
+          },
+          {
+            "args": [
+              "create",
+              "AUDIT.md",
+              "--batch",
+              "2"
+            ]
+          },
+          {
+            "args": [
+              "create",
+              "AUDIT.md",
+              "--batch",
+              "2"
+            ]
+          },
+          {
+            "args": [
+              "create",
+              "AUDIT.md",
+              "--batch",
+              "2"
+            ]
+          },
+          {
+            "args": [
+              "create",
+              "AUDIT.md",
+              "--batch",
+              "2"
+            ]
+          },
+          {
+            "args": [
+              "create",
+              "AUDIT.md",
+              "--batch",
+              "2"
+            ]
+          },
+          {
+            "args": [
+              "create",
+              "AUDIT.md",
+              "--batch",
+              "2"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "batch-0",
+        "steps": [
+          {
+            "args": [
+              "check",
+              "AUDIT.md"
+            ]
+          },
+          {
+            "args": [
+              "create",
+              "AUDIT.md",
+              "--batch",
+              "0"
+            ]
+          },
+          {
+            "args": [
+              "create",
+              "AUDIT.md",
+              "--batch",
+              "-3"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "stale",
+        "steps": [
+          {
+            "args": [
+              "check",
+              "AUDIT.md"
+            ]
+          },
+          {
+            "touch": "plan.json"
+          },
+          {
+            "args": [
+              "create",
+              "AUDIT.md"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "stale-target",
+        "steps": [
+          {
+            "args": [
+              "check",
+              "AUDIT.md"
+            ]
+          },
+          {
+            "touch": "target.json"
+          },
+          {
+            "args": [
+              "create",
+              "AUDIT.md"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "unchecked",
+        "steps": [
+          {
+            "args": [
+              "create",
+              "AUDIT.md"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "no-plan",
+        "steps": [
+          {
+            "args": [
+              "check",
+              "AUDIT.md"
+            ]
+          },
+          {
+            "delete": "plan.json"
+          },
+          {
+            "args": [
+              "create",
+              "AUDIT.md"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "no-target",
+        "steps": [
+          {
+            "args": [
+              "check",
+              "AUDIT.md"
+            ]
+          },
+          {
+            "delete": "target.json"
+          },
+          {
+            "args": [
+              "create",
+              "AUDIT.md"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "parent-link-fails",
+        "steps": [
+          {
+            "args": [
+              "check",
+              "AUDIT.md"
+            ]
+          },
+          {
+            "args": [
+              "create",
+              "AUDIT.md"
+            ],
+            "fail": [
+              {
+                "call": "relation",
+                "n": 2,
+                "exit": 1,
+                "stderr": "ERROR: TF201036: You cannot add a Child link between work items 2002 and 2003.\n"
+              }
+            ]
+          },
+          {
+            "args": [
+              "create",
+              "AUDIT.md",
+              "--dry-run"
+            ]
+          },
+          {
+            "args": [
+              "create",
+              "AUDIT.md"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "dependency-fails",
+        "steps": [
+          {
+            "args": [
+              "check",
+              "AUDIT.md"
+            ]
+          },
+          {
+            "args": [
+              "create",
+              "AUDIT.md"
+            ]
+          },
+          {
+            "args": [
+              "create",
+              "AUDIT.md"
+            ],
+            "fail": [
+              {
+                "call": "relation",
+                "n": 2,
+                "exit": 1,
+                "stderr": "ERROR: TF401027: You need the Git 'GenericContribute' permission to perform this action.\n"
+              }
+            ]
+          },
+          {
+            "args": [
+              "create",
+              "AUDIT.md"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "dependency-not-json",
+        "steps": [
+          {
+            "args": [
+              "check",
+              "AUDIT.md"
+            ]
+          },
+          {
+            "args": [
+              "create",
+              "AUDIT.md"
+            ]
+          },
+          {
+            "args": [
+              "create",
+              "AUDIT.md"
+            ],
+            "fail": [
+              {
+                "call": "relation",
+                "n": 1,
+                "stdout": "Done\n"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "no-id",
+        "steps": [
+          {
+            "args": [
+              "check",
+              "AUDIT.md"
+            ]
+          },
+          {
+            "args": [
+              "create",
+              "AUDIT.md"
+            ],
+            "fail": [
+              {
+                "call": "create",
+                "n": 1,
+                "stdout": "{\"rev\": 1}\n"
+              }
+            ]
+          },
+          {
+            "args": [
+              "create",
+              "AUDIT.md",
+              "--batch",
+              "1"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "not-json",
+        "steps": [
+          {
+            "args": [
+              "check",
+              "AUDIT.md"
+            ]
+          },
+          {
+            "args": [
+              "create",
+              "AUDIT.md"
+            ],
+            "fail": [
+              {
+                "call": "create",
+                "n": 2,
+                "stdout": "Created\n"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "blank-stdout",
+        "steps": [
+          {
+            "args": [
+              "check",
+              "AUDIT.md"
+            ]
+          },
+          {
+            "args": [
+              "create",
+              "AUDIT.md"
+            ],
+            "fail": [
+              {
+                "call": "create",
+                "n": 1,
+                "stdout": ""
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "parent-not-json",
+        "steps": [
+          {
+            "args": [
+              "check",
+              "AUDIT.md"
+            ]
+          },
+          {
+            "args": [
+              "create",
+              "AUDIT.md"
+            ],
+            "fail": [
+              {
+                "call": "relation",
+                "n": 1,
+                "stdout": "oops\n"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "az-missing",
+        "missing": [
+          "az"
+        ],
+        "steps": [
+          {
+            "args": [
+              "check",
+              "AUDIT.md"
+            ]
+          },
+          {
+            "args": [
+              "create",
+              "AUDIT.md"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "resumed-dry-run",
+        "steps": [
+          {
+            "args": [
+              "check",
+              "AUDIT.md"
+            ]
+          },
+          {
+            "args": [
+              "create",
+              "AUDIT.md",
+              "--batch",
+              "3"
+            ]
+          },
+          {
+            "args": [
+              "create",
+              "AUDIT.md",
+              "--dry-run"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "not-git",
+        "inGit": false,
+        "steps": [
+          {
+            "args": [
+              "check",
+              "AUDIT.md"
+            ]
+          },
+          {
+            "args": [
+              "create",
+              "AUDIT.md",
+              "--batch",
+              "2"
+            ]
+          }
+        ]
+      }
+    ]
+  },
   "toText": [
     "<p>One</p><p>Two</p>",
     "<ol><li>a</li><li>b<ol><li>c</li></ol></li><li>d</li></ol><ul><li>e</li></ul><li>f</li>",

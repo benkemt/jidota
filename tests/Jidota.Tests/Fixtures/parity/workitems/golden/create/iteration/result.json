@@ -1,0 +1,126 @@
+{
+  "steps": [
+    {
+      "args": [
+        "check",
+        "AUDIT.md"
+      ],
+      "exit": 0,
+      "stdout": "{\n  \"ok\": true,\n  \"warnings\": [\n    \"observability: 2 features, 3 to 10 expected per epic\"\n  ],\n  \"counts\": {\n    \"Epic\": 1,\n    \"Feature\": 2,\n    \"User Story\": 3,\n    \"Task\": 4\n  },\n  \"story_points_per_epic\": {\n    \"Error-path observability across the monitor service\": 5,\n    \"(existing parent)\": 2\n  },\n  \"story_points\": 7,\n  \"dependencies\": 2,\n  \"proposal_file\": \"<root>/work/.git/workitems/audit/proposal.md\",\n  \"plan_file\": \"<root>/work/.git/workitems/audit/plan.json\"\n}\n",
+      "crash": null,
+      "calls": [
+        [
+          "git",
+          "rev-parse",
+          "--show-toplevel"
+        ],
+        [
+          "git",
+          "rev-parse",
+          "--git-common-dir"
+        ],
+        [
+          "git",
+          "rev-parse",
+          "--show-toplevel"
+        ],
+        [
+          "git",
+          "rev-parse",
+          "--show-toplevel"
+        ],
+        [
+          "git",
+          "ls-files"
+        ]
+      ],
+      "created": null,
+      "links": null
+    },
+    {
+      "args": [
+        "create",
+        "AUDIT.md",
+        "--dry-run"
+      ],
+      "exit": 0,
+      "stdout": "{\n  \"dry_run\": true,\n  \"would_create\": 10,\n  \"commands\": [\n    {\n      \"key\": \"observability\",\n      \"create\": [\n        \"az\",\n        \"boards\",\n        \"work-item\",\n        \"create\",\n        \"--type\",\n        \"Epic\",\n        \"--project\",\n        \"Demo Project\",\n        \"--title\",\n        \"@<root>/work/.git/workitems/audit/values/observability.title.txt\",\n        \"--description\",\n        \"@<root>/work/.git/workitems/audit/values/observability.description.txt\",\n        \"--iteration\",\n        \"Demo Project\\\\Sprint 2\",\n        \"--fields\",\n        \"Microsoft.VSTS.Common.Priority=@<root>/work/.git/workitems/audit/values/observability.priority.txt\",\n        \"Microsoft.VSTS.Common.ValueArea=@<root>/work/.git/workitems/audit/values/observability.value_area.txt\"\n      ],\n      \"parent\": null\n    },\n    {\n      \"key\": \"timer\",\n      \"create\": [\n        \"az\",\n        \"boards\",\n        \"work-item\",\n        \"create\",\n        \"--type\",\n        \"Feature\",\n        \"--project\",\n        \"Demo Project\",\n        \"--title\",\n        \"@<root>/work/.git/workitems/audit/values/timer.title.txt\",\n        \"--description\",\n        \"@<root>/work/.git/workitems/audit/values/timer.description.txt\",\n        \"--iteration\",\n        \"Demo Project\\\\Sprint 2\",\n        \"--fields\",\n        \"Microsoft.VSTS.Common.Priority=@<root>/work/.git/workitems/audit/values/timer.priority.txt\",\n        \"Microsoft.VSTS.Common.ValueArea=@<root>/work/.git/workitems/audit/values/timer.value_area.txt\"\n      ],\n      \"parent\": \"(id of observability)\"\n    },\n    {\n      \"key\": \"timer-exit\",\n      \"create\": [\n        \"az\",\n        \"boards\",\n        \"work-item\",\n        \"create\",\n        \"--type\",\n        \"User Story\",\n        \"--project\",\n        \"Demo Project\",\n        \"--title\",\n        \"@<root>/work/.git/workitems/audit/values/timer-exit.title.txt\",\n        \"--description\",\n        \"@<root>/work/.git/workitems/audit/values/timer-exit.description.txt\",\n        \"--iteration\",\n        \"Demo Project\\\\Sprint 2\",\n        \"--fields\",\n        \"Microsoft.VSTS.Common.Priority=@<root>/work/.git/workitems/audit/values/timer-exit.priority.txt\",\n        \"Microsoft.VSTS.Common.ValueArea=@<root>/work/.git/workitems/audit/values/timer-exit.value_area.txt\",\n        \"Microsoft.VSTS.Common.AcceptanceCriteria=@<root>/work/.git/workitems/audit/values/timer-exit.acceptance_criteria.txt\",\n        \"Microsoft.VSTS.Scheduling.StoryPoints=@<root>/work/.git/workitems/audit/values/timer-exit.story_points.txt\",\n        \"Microsoft.VSTS.Common.Risk=@<root>/work/.git/workitems/audit/values/timer-exit.risk.txt\"\n      ],\n      \"parent\": \"(id of timer)\"\n    },\n    {\n      \"key\": \"timer-exit-createevent\",\n      \"create\": [\n        \"az\",\n        \"boards\",\n        \"work-item\",\n        \"create\",\n        \"--type\",\n        \"Task\",\n        \"--project\",\n        \"Demo Project\",\n        \"--title\",\n        \"@<root>/work/.git/workitems/audit/values/timer-exit-createevent.title.txt\",\n        \"--description\",\n        \"@<root>/work/.git/workitems/audit/values/timer-exit-createevent.description.txt\",\n        \"--iteration\",\n        \"Demo Project\\\\Sprint 2\",\n        \"--fields\",\n        \"Microsoft.VSTS.Common.Priority=@<root>/work/.git/workitems/audit/values/timer-exit-createevent.priority.txt\"\n      ],\n      \"parent\": \"(id of timer-exit)\"\n    },\n    {\n      \"key\": \"timer-exit-loop\",\n      \"create\": [\n        \"az\",\n        \"boards\",\n        \"work-item\",\n        \"create\",\n        \"--type\",\n        \"Task\",\n        \"--project\",\n        \"Demo Project\",\n        \"--title\",\n        \"@<root>/work/.git/workitems/audit/values/timer-exit-loop.title.txt\",\n        \"--description\",\n        \"@<root>/work/.git/workitems/audit/values/timer-exit-loop.description.txt\",\n        \"--iteration\",\n        \"Demo Project\\\\Sprint 2\",\n        \"--fields\",\n        \"Microsoft.VSTS.Common.Priority=@<root>/work/.git/workitems/audit/values/timer-exit-loop.priority.txt\"\n      ],\n      \"parent\": \"(id of timer-exit)\"\n    },\n    {\n      \"key\": \"sender\",\n      \"create\": [\n        \"az\",\n        \"boards\",\n        \"work-item\",\n        \"create\",\n        \"--type\",\n        \"Feature\",\n        \"--project\",\n        \"Demo Project\",\n        \"--title\",\n        \"@<root>/work/.git/workitems/audit/values/sender.title.txt\",\n        \"--description\",\n        \"@<root>/work/.git/workitems/audit/values/sender.description.txt\",\n        \"--iteration\",\n        \"Demo Project\\\\Sprint 2\",\n        \"--fields\",\n        \"Microsoft.VSTS.Common.Priority=@<root>/work/.git/workitems/audit/values/sender.priority.txt\",\n        \"Microsoft.VSTS.Common.ValueArea=@<root>/work/.git/workitems/audit/values/sender.value_area.txt\"\n      ],\n      \"parent\": \"(id of observability)\"\n    },\n    {\n      \"key\": \"sender-proxy\",\n      \"create\": [\n        \"az\",\n        \"boards\",\n        \"work-item\",\n        \"create\",\n        \"--type\",\n        \"User Story\",\n        \"--project\",\n        \"Demo Project\",\n        \"--title\",\n        \"@<root>/work/.git/workitems/audit/values/sender-proxy.title.txt\",\n        \"--description\",\n        \"@<root>/work/.git/workitems/audit/values/sender-proxy.description.txt\",\n        \"--iteration\",\n        \"Demo Project\\\\Sprint 2\",\n        \"--fields\",\n        \"Microsoft.VSTS.Common.Priority=@<root>/work/.git/workitems/audit/values/sender-proxy.priority.txt\",\n        \"Microsoft.VSTS.Common.ValueArea=@<root>/work/.git/workitems/audit/values/sender-proxy.value_area.txt\",\n        \"Microsoft.VSTS.Common.AcceptanceCriteria=@<root>/work/.git/workitems/audit/values/sender-proxy.acceptance_criteria.txt\",\n        \"Microsoft.VSTS.Scheduling.StoryPoints=@<root>/work/.git/workitems/audit/values/sender-proxy.story_points.txt\",\n        \"Microsoft.VSTS.Common.Risk=@<root>/work/.git/workitems/audit/values/sender-proxy.risk.txt\"\n      ],\n      \"parent\": \"(id of sender)\"\n    },\n    {\n      \"key\": \"sender-proxy-log\",\n      \"create\": [\n        \"az\",\n        \"boards\",\n        \"work-item\",\n        \"create\",\n        \"--type\",\n        \"Task\",\n        \"--project\",\n        \"Demo Project\",\n        \"--title\",\n        \"@<root>/work/.git/workitems/audit/values/sender-proxy-log.title.txt\",\n        \"--description\",\n        \"@<root>/work/.git/workitems/audit/values/sender-proxy-log.description.txt\",\n        \"--iteration\",\n        \"Demo Project\\\\Sprint 2\",\n        \"--fields\",\n        \"Microsoft.VSTS.Common.Priority=@<root>/work/.git/workitems/audit/values/sender-proxy-log.priority.txt\"\n      ],\n      \"parent\": \"(id of sender-proxy)\"\n    },\n    {\n      \"key\": \"retry-visible\",\n      \"create\": [\n        \"az\",\n        \"boards\",\n        \"work-item\",\n        \"create\",\n        \"--type\",\n        \"User Story\",\n        \"--project\",\n        \"Demo Project\",\n        \"--title\",\n        \"@<root>/work/.git/workitems/audit/values/retry-visible.title.txt\",\n        \"--description\",\n        \"@<root>/work/.git/workitems/audit/values/retry-visible.description.txt\",\n        \"--iteration\",\n        \"Demo Project\\\\Sprint 2\",\n        \"--fields\",\n        \"Microsoft.VSTS.Common.Priority=@<root>/work/.git/workitems/audit/values/retry-visible.priority.txt\",\n        \"Microsoft.VSTS.Common.ValueArea=@<root>/work/.git/workitems/audit/values/retry-visible.value_area.txt\",\n        \"Microsoft.VSTS.Common.AcceptanceCriteria=@<root>/work/.git/workitems/audit/values/retry-visible.acceptance_criteria.txt\",\n        \"Microsoft.VSTS.Scheduling.StoryPoints=@<root>/work/.git/workitems/audit/values/retry-visible.story_points.txt\",\n        \"Microsoft.VSTS.Common.Risk=@<root>/work/.git/workitems/audit/values/retry-visible.risk.txt\"\n      ],\n      \"parent\": 1180\n    },\n    {\n      \"key\": \"retry-visible-log\",\n      \"create\": [\n        \"az\",\n        \"boards\",\n        \"work-item\",\n        \"create\",\n        \"--type\",\n        \"Task\",\n        \"--project\",\n        \"Demo Project\",\n        \"--title\",\n        \"@<root>/work/.git/workitems/audit/values/retry-visible-log.title.txt\",\n        \"--description\",\n        \"@<root>/work/.git/workitems/audit/values/retry-visible-log.description.txt\",\n        \"--iteration\",\n        \"Demo Project\\\\Sprint 2\",\n        \"--fields\",\n        \"Microsoft.VSTS.Common.Priority=@<root>/work/.git/workitems/audit/values/retry-visible-log.priority.txt\"\n      ],\n      \"parent\": \"(id of retry-visible)\"\n    }\n  ],\n  \"would_link\": 2,\n  \"link_commands\": [\n    {\n      \"link\": \"timer-exit -> sender-proxy\",\n      \"add\": [\n        \"az\",\n        \"boards\",\n        \"work-item\",\n        \"relation\",\n        \"add\",\n        \"--id\",\n        \"(id of sender-proxy)\",\n        \"--relation-type\",\n        \"predecessor\",\n        \"--target-id\",\n        \"(id of timer-exit)\"\n      ]\n    },\n    {\n      \"link\": \"sender-proxy-log -> 1205\",\n      \"add\": [\n        \"az\",\n        \"boards\",\n        \"work-item\",\n        \"relation\",\n        \"add\",\n        \"--id\",\n        \"(id of sender-proxy-log)\",\n        \"--relation-type\",\n        \"successor\",\n        \"--target-id\",\n        \"1205\"\n      ]\n    }\n  ]\n}\n",
+      "crash": null,
+      "calls": [
+        [
+          "git",
+          "rev-parse",
+          "--show-toplevel"
+        ],
+        [
+          "git",
+          "rev-parse",
+          "--git-common-dir"
+        ],
+        [
+          "git",
+          "rev-parse",
+          "--show-toplevel"
+        ],
+        [
+          "git",
+          "rev-parse",
+          "--show-toplevel"
+        ],
+        [
+          "git",
+          "ls-files"
+        ]
+      ],
+      "created": null,
+      "links": null
+    }
+  ],
+  "values": {
+    "observability.description.txt": "<p><strong>Problem.</strong> Operators of the monitor service cannot tell a normal stop from a silent failure.</p><p><strong>Scope.</strong> The timer, the sender and the configuration reader; not the web front end.</p><p><strong>Children</strong></p><ul><li>Diagnosable wake-up timer thread</li><li>Diagnosable message sender</li></ul>",
+    "observability.priority.txt": "1",
+    "observability.title.txt": "Error-path observability across the monitor service",
+    "observability.value_area.txt": "Architectural",
+    "retry-visible-log.description.txt": "<p><strong>Location</strong> — <code>src/Sender.cpp:6</code></p><p><strong>Current code</strong></p><pre>    m_proxy-&gt;Post(msg);</pre><p><strong>Consequence in production</strong> — a flaky proxy looks healthy.</p><p><strong>Expected change</strong> — log an INFO line per attempt.</p>",
+    "retry-visible-log.priority.txt": "3",
+    "retry-visible-log.title.txt": "Log the attempt number around m_proxy->Post",
+    "retry-visible.acceptance_criteria.txt": "<ol><li>When a send is retried, then an INFO line carries the attempt number.</li><li>When a send succeeds first time, then no retry line is written.</li><li>When a nominal run sends messages, then no WARNING line appears.</li><li>Retry behaviour is unchanged: this story adds logging only.</li></ol>",
+    "retry-visible.description.txt": "<p><strong>As an</strong> operator, <strong>I want</strong> each retry of a send logged, <strong>so that</strong> I can see a flaky proxy.</p><p><strong>Current situation.</strong> <code>Post</code> is called once with no retry count.</p><p><strong>Paths involved</strong></p><ul><li><code>src/Sender.cpp:6</code> — the call is not counted.</li></ul><p><strong>Background.</strong> The review found that retries of the proxy are invisible.</p><p><strong>Out of scope.</strong> The dropped message, covered by its own story.</p>",
+    "retry-visible.priority.txt": "3",
+    "retry-visible.risk.txt": "3 - Low",
+    "retry-visible.story_points.txt": "2",
+    "retry-visible.title.txt": "A retried send is counted in the log",
+    "retry-visible.value_area.txt": "Business",
+    "sender-proxy-log.description.txt": "<p><strong>Location</strong> — <code>src/Sender.cpp:2-5</code></p><p><strong>Current code</strong></p><pre>void CSender::Send(const Message&amp; msg)\n{\n    if (!m_proxy)\n        return;</pre><p><strong>Consequence in production</strong> — a notification never arrives and nothing says why.</p><p><strong>Expected change</strong> — log a WARNING before the early return.</p>",
+    "sender-proxy-log.priority.txt": "2",
+    "sender-proxy-log.title.txt": "Log the message dropped when m_proxy is null in CSender::Send",
+    "sender-proxy.acceptance_criteria.txt": "<ol><li>When <code>m_proxy</code> is null, then a WARNING line names the message type.</li><li>When the proxy is set, then no WARNING line is written.</li><li>When a nominal run sends messages, then no new WARNING line appears.</li><li>Sending behaviour is unchanged: this story adds logging only.</li></ol>",
+    "sender-proxy.description.txt": "<p><strong>As an</strong> support engineer, <strong>I want</strong> each dropped message logged, <strong>so that</strong> I can explain a missing notification.</p><p><strong>Current situation.</strong> <code>CSender::Send</code> returns early when <code>m_proxy</code> is null.</p><p><strong>Paths involved</strong></p><ul><li><code>src/Sender.cpp:4-5</code> — the early return drops the message.</li></ul><p><strong>Background.</strong> The review found that the sender drops messages silently when no proxy is configured.</p><p><strong>Out of scope.</strong> Retries, covered by another story.</p>",
+    "sender-proxy.priority.txt": "2",
+    "sender-proxy.risk.txt": "2 - Medium",
+    "sender-proxy.story_points.txt": "2",
+    "sender-proxy.title.txt": "A message dropped for a missing proxy is visible in the log",
+    "sender-proxy.value_area.txt": "Business",
+    "sender.description.txt": "<p><strong>Problem.</strong> Messages are dropped without a log when no proxy is set.</p><p><strong>Scope.</strong> CSender::Send.</p><p><strong>Done when.</strong> A dropped message is logged.</p><p><strong>Children</strong></p><ul><li>A message dropped for a missing proxy is visible in the log</li></ul>",
+    "sender.priority.txt": "2",
+    "sender.title.txt": "Diagnosable message sender",
+    "sender.value_area.txt": "Architectural",
+    "timer-exit-createevent.description.txt": "<p><strong>Location</strong> — <code>src/ThreadTimer.cpp:6</code></p><p><strong>Current code</strong></p><pre>    m_hAskEnd = ::CreateEvent(NULL, TRUE, FALSE, NULL);</pre><p><strong>Consequence in production</strong> — a NULL handle ends the loop at once and no wake-up is ever sent.</p><p><strong>Expected change</strong> — log an ERROR with <code>GetLastError()</code> when the handle is NULL.</p>",
+    "timer-exit-createevent.priority.txt": "1",
+    "timer-exit-createevent.title.txt": "Log the CreateEvent failure for m_hAskEnd in the CThreadTimer constructor",
+    "timer-exit-loop.description.txt": "<p><strong>Location</strong> — <code>ThreadTimer.cpp:12-16</code></p><p><strong>Current code</strong></p><pre>while (WaitForSingleObject(m_hAskEnd, m_period) == WAIT_TIMEOUT)\n...\n    LOG_DEBUG(&quot;timer thread stopped&quot;);</pre><p><strong>Consequence in production</strong> — a wait failure is logged as a normal stop.</p><p><strong>Expected change</strong> — log WAIT_FAILED as an ERROR with <code>GetLastError()</code>.</p>",
+    "timer-exit-loop.priority.txt": "2",
+    "timer-exit-loop.title.txt": "Tell a requested stop from a wait failure at the end of DoWork",
+    "timer-exit.acceptance_criteria.txt": "<ol><li>When <code>CreateEvent(m_hAskEnd)</code> fails, then an ERROR line carrying <code>GetLastError()</code> is written at construction.</li><li>When the loop exits on <code>WAIT_FAILED</code>, then an ERROR line states that wake-ups have stopped.</li><li>When a nominal start, wake-ups and requested stop cycle runs in Release at Info level, then none of the new ERROR lines is produced.</li><li>Thread behaviour is unchanged: this story adds logging only.</li></ol>",
+    "timer-exit.description.txt": "<p><strong>As an</strong> operator investigating a machine that no longer receives wake-ups, <strong>I want</strong> the log to state why the wake-up thread stopped, <strong>so that</strong> I can tell a normal shutdown from a permanent loss of function.</p><p><strong>Current situation.</strong> <code>CThreadTimer::DoWork</code> can end without a line reporting it; the service keeps running.</p><p><strong>Paths involved</strong></p><ul><li><code>src/ThreadTimer.cpp:6</code> — the CreateEvent result is not tested.</li><li><code>ThreadTimer.cpp:9-17</code> — a requested stop and a wait failure share one exit &amp; one log.</li></ul><p><strong>Background.</strong> A review of the error paths found that the timer thread is the only worker whose failures leave no trace.</p><p><strong>Out of scope.</strong> Sender and configuration logging, covered by the sibling features.</p>",
+    "timer-exit.priority.txt": "1",
+    "timer-exit.risk.txt": "3 - Low",
+    "timer-exit.story_points.txt": "3",
+    "timer-exit.title.txt": "An abnormal wake-up thread exit is identifiable in the log",
+    "timer-exit.value_area.txt": "Architectural",
+    "timer.description.txt": "<p><strong>Problem.</strong> The wake-up thread can stop for good without a trace.</p><p><strong>Scope.</strong> The CThreadTimer class only.</p><p><strong>Done when.</strong> Every exit of the thread is logged with its cause.</p><p><strong>Children</strong></p><ul><li>An abnormal wake-up thread exit is identifiable in the log</li></ul>",
+    "timer.priority.txt": "1",
+    "timer.title.txt": "Diagnosable wake-up timer thread",
+    "timer.value_area.txt": "Architectural"
+  }
+}

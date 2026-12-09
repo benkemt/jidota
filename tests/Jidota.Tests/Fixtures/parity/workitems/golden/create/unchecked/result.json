@@ -1,0 +1,28 @@
+{
+  "steps": [
+    {
+      "args": [
+        "create",
+        "AUDIT.md"
+      ],
+      "exit": 1,
+      "stdout": "{\n  \"error\": \"plan.json changed since its last clean check: run `check` and show the proposal to the user again before creating anything\"\n}\n",
+      "crash": null,
+      "calls": [
+        [
+          "git",
+          "rev-parse",
+          "--show-toplevel"
+        ],
+        [
+          "git",
+          "rev-parse",
+          "--git-common-dir"
+        ]
+      ],
+      "created": null,
+      "links": null
+    }
+  ],
+  "values": null
+}

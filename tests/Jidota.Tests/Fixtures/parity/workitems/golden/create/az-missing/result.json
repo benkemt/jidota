@@ -1,0 +1,84 @@
+{
+  "steps": [
+    {
+      "args": [
+        "check",
+        "AUDIT.md"
+      ],
+      "exit": 0,
+      "stdout": "{\n  \"ok\": true,\n  \"warnings\": [\n    \"observability: 2 features, 3 to 10 expected per epic\"\n  ],\n  \"counts\": {\n    \"Epic\": 1,\n    \"Feature\": 2,\n    \"User Story\": 3,\n    \"Task\": 4\n  },\n  \"story_points_per_epic\": {\n    \"Error-path observability across the monitor service\": 5,\n    \"(existing parent)\": 2\n  },\n  \"story_points\": 7,\n  \"dependencies\": 2,\n  \"proposal_file\": \"<root>/work/.git/workitems/audit/proposal.md\",\n  \"plan_file\": \"<root>/work/.git/workitems/audit/plan.json\"\n}\n",
+      "crash": null,
+      "calls": [
+        [
+          "git",
+          "rev-parse",
+          "--show-toplevel"
+        ],
+        [
+          "git",
+          "rev-parse",
+          "--git-common-dir"
+        ],
+        [
+          "git",
+          "rev-parse",
+          "--show-toplevel"
+        ],
+        [
+          "git",
+          "rev-parse",
+          "--show-toplevel"
+        ],
+        [
+          "git",
+          "ls-files"
+        ]
+      ],
+      "created": null,
+      "links": null
+    },
+    {
+      "args": [
+        "create",
+        "AUDIT.md"
+      ],
+      "exit": 1,
+      "stdout": "{\n  \"error\": \"observability (Error-path observability across the monitor service): 'az' not found on PATH\",\n  \"failed\": \"observability\",\n  \"created_now\": [],\n  \"note\": \"nothing after this item was created; run create again to resume\"\n}\n",
+      "crash": null,
+      "calls": [
+        [
+          "git",
+          "rev-parse",
+          "--show-toplevel"
+        ],
+        [
+          "git",
+          "rev-parse",
+          "--git-common-dir"
+        ],
+        [
+          "git",
+          "rev-parse",
+          "--show-toplevel"
+        ],
+        [
+          "git",
+          "rev-parse",
+          "--show-toplevel"
+        ],
+        [
+          "git",
+          "ls-files"
+        ]
+      ],
+      "created": null,
+      "links": null
+    }
+  ],
+  "values": {
+    "observability.description.txt": "<p><strong>Problem.</strong> Operators of the monitor service cannot tell a normal stop from a silent failure.</p><p><strong>Scope.</strong> The timer, the sender and the configuration reader; not the web front end.</p><p><strong>Children</strong></p><ul><li>Diagnosable wake-up timer thread</li><li>Diagnosable message sender</li></ul>",
+    "observability.priority.txt": "1",
+    "observability.title.txt": "Error-path observability across the monitor service",
+    "observability.value_area.txt": "Architectural"
+  }
+}

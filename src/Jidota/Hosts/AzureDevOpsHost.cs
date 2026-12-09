@@ -197,19 +197,68 @@ internal sealed class AzureDevOpsHost(CliRetry retry, Recording.ISecretMasker ma
     public Task<string> QueryAsync(string organisation, string project, string wiql, CancellationToken cancellationToken = default) =>
         ReadAsync(organisation, ["boards", "query", "--wiql", Value(wiql), "--project", Value(project)], cancellationToken);
 
+    // --- the work items, for jidota workitems create (ticket 41) ---------------------------------------------------------
+    //
+    // The two writes of workitems.py create. The commands are built here, and shown as they are by --dry-run: every value of
+    // an item reaches az through a file (`@<path>`), never as an argument, so no HTML is ever read by a shell (§9.2), and no
+    // tag is ever set. Each runs once, never retried: a create or a link whose answer is lost may have been made, and a
+    // second attempt would make a duplicate (as for issues, ticket 38); create resumes from created.json instead.
+
+    /// <summary>
+    /// <c>az boards work-item create</c> of one item: its title, description and each field value read from a file, the area
+    /// and iteration when the plan names them.
+    /// </summary>
+    public static string[] CreateWorkItemCommand(string type, string project, string titleFile, string descriptionFile, string? area,
+        string? iteration, IReadOnlyList<(string Field, string File)> fields)
+    {
+        List<string> command = ["az", "boards", "work-item", "create", "--type", type, "--project", project,
+            "--title", $"@{titleFile}", "--description", $"@{descriptionFile}"];
+        if (area is not null)
+            command.AddRange(["--area", area]);
+        if (iteration is not null)
+            command.AddRange(["--iteration", iteration]);
+        if (fields.Count > 0)
+            command.AddRange(["--fields", .. fields.Select(f => $"{f.Field}=@{f.File}")]);
+        return [.. command];
+    }
+
+    /// <summary><c>az boards work-item relation add</c>: a parent, predecessor or successor link of the item <paramref name="id"/>.</summary>
+    public static string[] AddRelationCommand(string id, string relationType, string targetId) =>
+        ["az", "boards", "work-item", "relation", "add", "--id", id, "--relation-type", relationType, "--target-id", targetId];
+
+    /// <summary>
+    /// Runs a command of <see cref="CreateWorkItemCommand"/> or <see cref="AddRelationCommand"/> once, with the organisation and
+    /// JSON output; its standard output. A failure throws <see cref="CliFailureException"/> with the script's message,
+    /// <c>az &lt;first three arguments&gt; failed: &lt;stderr or stdout&gt;</c>.
+    /// </summary>
+    public async Task<string> RunOnceAsync(string organisation, IReadOnlyList<string> command, CancellationToken cancellationToken = default)
+    {
+        if (command.Count == 0 || command[0] != Az)
+            throw new ArgumentException("not an az command", nameof(command));
+        string[] arguments = [.. command.Skip(1)];
+        var outcome = await retry.RunOnceAsync(
+            new ProcessRequest(Az, [.. arguments, "--org", $"https://dev.azure.com/{Value(organisation)}", "-o", "json"]) { Environment = Utf8Output },
+            cancellationToken).ConfigureAwait(false);
+        return outcome.Failure is { } failure ? throw new CliFailureException(Failed(failure, arguments, outcome.Result)) : outcome.Result.Stdout;
+    }
+
     // az is a Python program: without it, its output is in the console code page on Windows. workitems.py set it for the az
     // it started, as fetch_source.py does (ticket 36).
     private static readonly Dictionary<string, string?> Utf8Output = new() { ["PYTHONIOENCODING"] = "utf-8" };
+
+    // run() of factory.py: `<first four words of the command> failed: <stderr, else stdout>`.
+    private static CliFailure Failed(CliFailure failure, string[] arguments, ProcessResult result)
+    {
+        var detail = result.Stderr.Trim() is { Length: > 0 } stderr ? stderr : result.Stdout.Trim();
+        return failure with { Message = $"az {string.Join(' ', arguments.Take(3))} failed: {detail}" };
+    }
 
     private async Task<string> ReadAsync(string organisation, string[] arguments, CancellationToken cancellationToken)
     {
         var outcome = await retry.RunAsync(
             new ProcessRequest(Az, [.. arguments, "--org", $"https://dev.azure.com/{Value(organisation)}", "-o", "json"]) { Environment = Utf8Output },
             cancellationToken).ConfigureAwait(false);
-        if (outcome.Failure is not { } failure)
-            return outcome.Result.Stdout;
-        var detail = outcome.Result.Stderr.Trim() is { Length: > 0 } stderr ? stderr : outcome.Result.Stdout.Trim();
-        throw new CliFailureException(failure with { Message = $"az {string.Join(' ', arguments.Take(3))} failed: {detail}" });
+        return outcome.Failure is { } failure ? throw new CliFailureException(Failed(failure, arguments, outcome.Result)) : outcome.Result.Stdout;
     }
 
     // Every command ends with the organisation and JSON output.

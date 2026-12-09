@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Record the outputs of workitems.py target and check on the cases of cases.json, as golden files (ticket 40).
+"""Record the outputs of workitems.py target, check (ticket 40) and create (ticket 41) on the cases of cases.json, as golden
+files.
 
 Usage (from the repository root, while the Python script still exists — ticket 42 removes it):
     python tests/Jidota.Tests/Fixtures/parity/workitems/record.py Factory/skills/workitems/scripts/workitems.py
@@ -18,6 +19,15 @@ Writes:
 - golden/check/<case>/result.json — exit code, stdout, "crash", the calls made, proposal.md when written, whether checked.json
   exists afterwards. Each check case starts from the target.json of golden/target/<"target" of the case, else of
   "check">/, and from a checked.json when it has "checked": true;
+- golden/create/<case>/plan.json — the plan.json the case starts from;
+- golden/create/<case>/result.json — each step of the case in turn: for a run of main(), its exit code, stdout, "crash" and
+  calls (paths under the temporary folder written "<root>"), then created.json and links.json as they are after it; at
+  the end the files of values/ (name -> text). A create case starts from the plan of "check" with the "mutate" of
+  "create" applied (or the case's own "mutate"), and the target.json of golden/target/<"target" of "check">/. A step is
+  a run ("args"), a file of the work folder touched (a line break appended: "touch") or removed ("delete"). az boards
+  work-item create and relation add are answered by the fake of create_answer: ids from "firstId" on, one per item
+  created, in the order of the calls of the case; the n-th create or relation call of a step listed in its "fail" gets
+  the exit, stderr and stdout given there;
 - golden/to-text.json — [html, to_text(html)] for each input of "toText";
 - golden/json.json — for each text of "json", what json.loads gives: json.dumps of the value and its repr, or the
   JSONDecodeError message.
@@ -78,7 +88,25 @@ def answers(case: dict, root: Path) -> dict:
     return table
 
 
-def run_main(module, root: Path, case: dict, argv: list[str]) -> tuple[int, str, list, str | None]:
+def create_answer(state: dict, step: dict, cmd: list) -> dict | None:
+    """az boards work-item create / relation add of a create case: a new id per item, or the failure the step asks for."""
+    if cmd[:4] == ["az", "boards", "work-item", "create"]:
+        kind = "create"
+    elif cmd[:5] == ["az", "boards", "work-item", "relation", "add"]:
+        kind = "relation"
+    else:
+        return None
+    state[kind] = state.get(kind, 0) + 1
+    for fail in step.get("fail", []):
+        if fail["call"] == kind and fail["n"] == state[kind]:
+            return {"exit": fail.get("exit", 0), "stdout": fail.get("stdout", ""), "stderr": fail.get("stderr", "")}
+    if kind == "relation":
+        return {"stdout": json.dumps({"id": cmd[cmd.index("--id") + 1]}, indent=2) + "\n"}
+    state["id"] = state["id"] + 1
+    return {"stdout": json.dumps({"id": state["id"], "rev": 1}, indent=2) + "\n"}
+
+
+def run_main(module, root: Path, case: dict, argv: list[str], fake=None) -> tuple[int, str, list, str | None]:
     factory = module.factory if hasattr(module, "factory") else sys.modules["factory"]
     table = answers(case, root)
     missing = set(case.get("missing", []))
@@ -90,6 +118,8 @@ def run_main(module, root: Path, case: dict, argv: list[str]) -> tuple[int, str,
     def run(cmd, *args, **kwargs):
         made.append(list(cmd))
         answer = table.get(tuple(cmd))
+        if answer is None and fake:
+            answer = fake(list(cmd))
         if answer is None:
             raise AssertionError(f"{case['name']}: unexpected call {cmd}")
         return subprocess.CompletedProcess(cmd, answer.get("exit", 0), answer.get("stdout", ""), answer.get("stderr", ""))
@@ -205,6 +235,49 @@ def record_check(module) -> None:
         print(f"check {name}: exit {code}")
 
 
+def record_create(module) -> None:
+    check, create = CASES["check"], CASES["create"]
+    golden_target = json.loads((HERE / "golden" / "target" / check["target"] / "result.json").read_text(encoding="utf-8"))["target"]
+    for case in create["cases"]:
+        name = case["name"]
+        plan = mutate(check["plan"], case.get("mutate", create["mutate"]))
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp).resolve()
+            work = build(root)
+            folder = work / (".git/workitems" if case.get("inGit", True) else ".workitems") / "audit"
+            folder.mkdir(parents=True)
+            (folder / "target.json").write_bytes(golden_target.replace("<root>", root.as_posix()).encode("utf-8"))
+            plan_bytes = (json.dumps(plan, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
+            (folder / "plan.json").write_bytes(plan_bytes)
+            state = {"id": create["firstId"] - 1}
+            steps = []
+            for step in case["steps"]:
+                if "touch" in step:
+                    with open(folder / step["touch"], "ab") as f:
+                        f.write(b"\n")
+                    steps.append({"touch": step["touch"]})
+                    continue
+                if "delete" in step:
+                    (folder / step["delete"]).unlink()
+                    steps.append({"delete": step["delete"]})
+                    continue
+                counts = {"id": state["id"]}
+                code, stdout, made, crash = run_main(module, root, case, step["args"],
+                                                     lambda cmd: create_answer(counts, step, cmd))
+                state["id"] = counts["id"]
+                created, links = text_file(folder / "created.json"), text_file(folder / "links.json")
+                steps.append({"args": step["args"], "exit": code, "stdout": normalize(stdout, root), "crash": crash,
+                              "calls": [[normalize(a, root) for a in call] for call in made],
+                              "created": normalize(created, root) if created is not None else None,
+                              "links": normalize(links, root) if links is not None else None})
+            values = folder / "values"
+            files = {p.name: text_file(p) for p in sorted(values.iterdir())} if values.is_dir() else None
+        (HERE / "golden" / "create" / name).mkdir(parents=True, exist_ok=True)
+        (HERE / "golden" / "create" / name / "plan.json").write_bytes(plan_bytes)
+        write(HERE / "golden" / "create" / name / "result.json", {"steps": steps, "values": files})
+        print(f"create {name}: exit {[s.get('exit') for s in steps if 'exit' in s]}")
+
+
 def record_texts(module) -> None:
     write(HERE / "golden" / "to-text.json", [[html, module.to_text(html)] for html in CASES["toText"]])
     rows = []
@@ -222,6 +295,7 @@ def main() -> int:
     shutil.rmtree(HERE / "golden", ignore_errors=True)
     record_target(module)
     record_check(module)
+    record_create(module)
     record_texts(module)
     return 0
 

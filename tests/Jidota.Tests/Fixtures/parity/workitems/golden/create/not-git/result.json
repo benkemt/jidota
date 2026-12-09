@@ -1,0 +1,125 @@
+{
+  "steps": [
+    {
+      "args": [
+        "check",
+        "AUDIT.md"
+      ],
+      "exit": 0,
+      "stdout": "{\n  \"ok\": true,\n  \"warnings\": [\n    \"observability: 2 features, 3 to 10 expected per epic\",\n    \"not a git repository: no file:line reference was verified\"\n  ],\n  \"counts\": {\n    \"Epic\": 1,\n    \"Feature\": 2,\n    \"User Story\": 3,\n    \"Task\": 4\n  },\n  \"story_points_per_epic\": {\n    \"Error-path observability across the monitor service\": 5,\n    \"(existing parent)\": 2\n  },\n  \"story_points\": 7,\n  \"dependencies\": 2,\n  \"proposal_file\": \"<root>/work/.workitems/audit/proposal.md\",\n  \"plan_file\": \"<root>/work/.workitems/audit/plan.json\"\n}\n",
+      "crash": null,
+      "calls": [
+        [
+          "git",
+          "rev-parse",
+          "--show-toplevel"
+        ],
+        [
+          "git",
+          "rev-parse",
+          "--show-toplevel"
+        ]
+      ],
+      "created": null,
+      "links": null
+    },
+    {
+      "args": [
+        "create",
+        "AUDIT.md",
+        "--batch",
+        "2"
+      ],
+      "exit": 0,
+      "stdout": "{\n  \"created_now\": [\n    {\n      \"id\": 2001,\n      \"url\": \"https://dev.azure.com/demo-org/Demo%20Project/_workitems/edit/2001\",\n      \"type\": \"Epic\",\n      \"title\": \"Error-path observability across the monitor service\",\n      \"parent\": null,\n      \"linked\": true,\n      \"at\": \"2026-12-09T10:00:00Z\"\n    },\n    {\n      \"id\": 2002,\n      \"url\": \"https://dev.azure.com/demo-org/Demo%20Project/_workitems/edit/2002\",\n      \"type\": \"Feature\",\n      \"title\": \"Diagnosable wake-up timer thread\",\n      \"parent\": 2001,\n      \"linked\": true,\n      \"at\": \"2026-12-09T10:00:00Z\"\n    }\n  ],\n  \"created_total\": 2,\n  \"remaining\": 8,\n  \"links_now\": [],\n  \"links_remaining\": 2,\n  \"complete\": false,\n  \"created_file\": \"<root>/work/.workitems/audit/created.json\"\n}\n",
+      "crash": null,
+      "calls": [
+        [
+          "git",
+          "rev-parse",
+          "--show-toplevel"
+        ],
+        [
+          "git",
+          "rev-parse",
+          "--show-toplevel"
+        ],
+        [
+          "az",
+          "boards",
+          "work-item",
+          "create",
+          "--type",
+          "Epic",
+          "--project",
+          "Demo Project",
+          "--title",
+          "@<root>/work/.workitems/audit/values/observability.title.txt",
+          "--description",
+          "@<root>/work/.workitems/audit/values/observability.description.txt",
+          "--area",
+          "Demo Project\\Platform",
+          "--fields",
+          "Microsoft.VSTS.Common.Priority=@<root>/work/.workitems/audit/values/observability.priority.txt",
+          "Microsoft.VSTS.Common.ValueArea=@<root>/work/.workitems/audit/values/observability.value_area.txt",
+          "--org",
+          "https://dev.azure.com/demo-org",
+          "-o",
+          "json"
+        ],
+        [
+          "az",
+          "boards",
+          "work-item",
+          "create",
+          "--type",
+          "Feature",
+          "--project",
+          "Demo Project",
+          "--title",
+          "@<root>/work/.workitems/audit/values/timer.title.txt",
+          "--description",
+          "@<root>/work/.workitems/audit/values/timer.description.txt",
+          "--area",
+          "Demo Project\\Platform",
+          "--fields",
+          "Microsoft.VSTS.Common.Priority=@<root>/work/.workitems/audit/values/timer.priority.txt",
+          "Microsoft.VSTS.Common.ValueArea=@<root>/work/.workitems/audit/values/timer.value_area.txt",
+          "--org",
+          "https://dev.azure.com/demo-org",
+          "-o",
+          "json"
+        ],
+        [
+          "az",
+          "boards",
+          "work-item",
+          "relation",
+          "add",
+          "--id",
+          "2002",
+          "--relation-type",
+          "parent",
+          "--target-id",
+          "2001",
+          "--org",
+          "https://dev.azure.com/demo-org",
+          "-o",
+          "json"
+        ]
+      ],
+      "created": "{\n  \"observability\": {\n    \"id\": 2001,\n    \"url\": \"https://dev.azure.com/demo-org/Demo%20Project/_workitems/edit/2001\",\n    \"type\": \"Epic\",\n    \"title\": \"Error-path observability across the monitor service\",\n    \"parent\": null,\n    \"linked\": true,\n    \"at\": \"2026-12-09T10:00:00Z\"\n  },\n  \"timer\": {\n    \"id\": 2002,\n    \"url\": \"https://dev.azure.com/demo-org/Demo%20Project/_workitems/edit/2002\",\n    \"type\": \"Feature\",\n    \"title\": \"Diagnosable wake-up timer thread\",\n    \"parent\": 2001,\n    \"linked\": true,\n    \"at\": \"2026-12-09T10:00:00Z\"\n  }\n}\n",
+      "links": null
+    }
+  ],
+  "values": {
+    "observability.description.txt": "<p><strong>Problem.</strong> Operators of the monitor service cannot tell a normal stop from a silent failure.</p><p><strong>Scope.</strong> The timer, the sender and the configuration reader; not the web front end.</p><p><strong>Children</strong></p><ul><li>Diagnosable wake-up timer thread</li><li>Diagnosable message sender</li></ul>",
+    "observability.priority.txt": "1",
+    "observability.title.txt": "Error-path observability across the monitor service",
+    "observability.value_area.txt": "Architectural",
+    "timer.description.txt": "<p><strong>Problem.</strong> The wake-up thread can stop for good without a trace.</p><p><strong>Scope.</strong> The CThreadTimer class only.</p><p><strong>Done when.</strong> Every exit of the thread is logged with its cause.</p><p><strong>Children</strong></p><ul><li>An abnormal wake-up thread exit is identifiable in the log</li></ul>",
+    "timer.priority.txt": "1",
+    "timer.title.txt": "Diagnosable wake-up timer thread",
+    "timer.value_area.txt": "Architectural"
+  }
+}
