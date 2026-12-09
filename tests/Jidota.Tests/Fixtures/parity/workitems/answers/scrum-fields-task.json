@@ -1,0 +1,44 @@
+{
+  "count": 3,
+  "value": [
+    {
+      "alwaysRequired": true,
+      "allowedValues": [],
+      "defaultValue": null,
+      "dependentFields": [],
+      "helpText": null,
+      "name": "Title",
+      "referenceName": "System.Title",
+      "url": "https://dev.azure.com/demo-org/_apis/wit/fields/System.Title"
+    },
+    {
+      "alwaysRequired": false,
+      "allowedValues": [
+        "New",
+        "Active",
+        "Closed"
+      ],
+      "defaultValue": null,
+      "dependentFields": [],
+      "helpText": null,
+      "name": "State",
+      "referenceName": "System.State",
+      "url": "https://dev.azure.com/demo-org/_apis/wit/fields/System.State"
+    },
+    {
+      "alwaysRequired": false,
+      "allowedValues": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "defaultValue": null,
+      "dependentFields": [],
+      "helpText": null,
+      "name": "Priority",
+      "referenceName": "Microsoft.VSTS.Common.Priority",
+      "url": "https://dev.azure.com/demo-org/_apis/wit/fields/Microsoft.VSTS.Common.Priority"
+    }
+  ]
+}

@@ -18,7 +18,34 @@ namespace Jidota.Spec;
 /// </remarks>
 internal static partial class HtmlText
 {
-    private static readonly HashSet<string> Breaks = ["br", "p", "div", "li", "tr", "h1", "h2", "h3", "h4", "h5", "h6"];
+    /// <summary>
+    /// What the script's <c>HTMLParser</c> subclass does on a tag: <c>handle_starttag</c> and <c>handle_endtag</c>, writing to
+    /// the text. A self-closing tag (<c>&lt;br/&gt;</c>) is <c>handle_startendtag</c>, which calls both.
+    /// </summary>
+    internal interface ITagHandler
+    {
+        void Start(string tag, StringBuilder text);
+
+        void End(string tag, StringBuilder text);
+    }
+
+    /// <summary><c>_Text</c> of <c>fetch_source.py</c>: a line break before each block tag, <c>- </c> before each list item.</summary>
+    private sealed class FetchTags : ITagHandler
+    {
+        private static readonly HashSet<string> Breaks = ["br", "p", "div", "li", "tr", "h1", "h2", "h3", "h4", "h5", "h6"];
+
+        public void Start(string tag, StringBuilder text)
+        {
+            if (Breaks.Contains(tag))
+                text.Append('\n');
+            if (tag == "li")
+                text.Append("- ");
+        }
+
+        public void End(string tag, StringBuilder text)
+        {
+        }
+    }
 
     // HTMLParser.CDATA_CONTENT_ELEMENTS (raw text) and RCDATA_CONTENT_ELEMENTS (text with references), plus plaintext.
     private static readonly HashSet<string> RawText = ["script", "style", "xmp", "iframe", "noembed", "noframes", "plaintext"];
@@ -44,11 +71,18 @@ internal static partial class HtmlText
     private static partial Regex ManyBreaks();
 
     /// <summary><c>to_text(value)</c> for a value that is a string; an empty one gives an empty text.</summary>
-    public static string ToText(string html)
+    public static string ToText(string html) => ToText(html, new FetchTags());
+
+    /// <summary>
+    /// <c>to_text</c> with the tag handling of another script's parser (<paramref name="tags"/>, one instance per text: it may
+    /// keep state), and the same text afterwards: <c>html.unescape</c>, no-break spaces made spaces, trailing spaces removed,
+    /// three line breaks or more made two, stripped.
+    /// </summary>
+    public static string ToText(string html, ITagHandler tags)
     {
         if (html.Length == 0)
             return "";
-        var text = PyText.Unescape(new Parser(html).Run()).Replace('\u00A0', ' ');
+        var text = PyText.Unescape(new Parser(html, tags).Run()).Replace('\u00A0', ' ');
         var lines = PyText.SplitLines(text).Select(PyText.RStrip);
         return PyText.Strip(ManyBreaks().Replace(string.Join("\n", lines), "\n\n"));
     }
@@ -56,8 +90,8 @@ internal static partial class HtmlText
     private static bool IsAsciiLetter(string raw, int i) => i < raw.Length && char.IsAsciiLetter(raw[i]);
 
     // HTMLParser.goahead(end=False) with convert_charrefs=True, and the parse_* methods it calls; handle_starttag and
-    // handle_data are those of _Text in the script, every other handler does nothing.
-    private sealed class Parser(string raw)
+    // handle_endtag are those of the tag handler, handle_data appends, every other handler does nothing.
+    private sealed class Parser(string raw, ITagHandler tags)
     {
         private readonly StringBuilder _out = new();
         private string? _rawTextElement;
@@ -155,9 +189,11 @@ internal static partial class HtmlText
                 _out.Append(raw[i..endPosition]);
                 return endPosition;
             }
-            StartTagSeen(tag);
-            // <tag/> is handle_startendtag, which calls handle_starttag and leaves the content mode alone.
-            if (!close.EndsWith("/>", StringComparison.Ordinal))
+            tags.Start(tag, _out);
+            // <tag/> is handle_startendtag, which calls handle_starttag then handle_endtag and leaves the content mode alone.
+            if (close.EndsWith("/>", StringComparison.Ordinal))
+                tags.End(tag, _out);
+            else
             {
                 if (RawText.Contains(tag))
                     SetRawText(tag, escapable: false);
@@ -165,14 +201,6 @@ internal static partial class HtmlText
                     SetRawText(tag, escapable: true);
             }
             return endPosition;
-        }
-
-        private void StartTagSeen(string tag)
-        {
-            if (Breaks.Contains(tag))
-                _out.Append('\n');
-            if (tag == "li")
-                _out.Append("- ");
         }
 
         private void SetRawText(string tag, bool escapable)
@@ -197,6 +225,8 @@ internal static partial class HtmlText
             var endPosition = located.Index + located.Length;
             if (raw[endPosition - 1] != '>')
                 return -1;
+            // The name of parse_endtag: tagfind_tolerant from the letter after "</", lower-cased.
+            tags.End(TagFind().Match(raw, i + 2).Groups[1].Value.ToLowerInvariant(), _out);
             _rawTextElement = null;
             _rawTextEnd = null;
             _escapable = true;

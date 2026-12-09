@@ -1,0 +1,46 @@
+[
+  {
+    "fields": {
+      "System.AreaPath": "Demo Project\\Platform",
+      "System.Id": 1205,
+      "System.IterationPath": "Demo Project\\Sprint 1",
+      "System.State": "Active",
+      "System.Title": "Retries of a failed send are visible to the operator",
+      "System.WorkItemType": "User Story",
+      "System.Tags": "logging; ops"
+    },
+    "id": 1205,
+    "relations": null,
+    "rev": 3,
+    "url": "https://dev.azure.com/demo-org/_apis/wit/workItems/1205"
+  },
+  {
+    "fields": {
+      "System.AreaPath": "Demo Project\\Platform",
+      "System.Id": 1180,
+      "System.IterationPath": "Demo Project",
+      "System.State": "Active",
+      "System.Title": "Resilient message sender",
+      "System.WorkItemType": "Feature"
+    },
+    "id": 1180,
+    "relations": null,
+    "rev": 3,
+    "url": "https://dev.azure.com/demo-org/_apis/wit/workItems/1180"
+  },
+  {
+    "fields": {
+      "System.AreaPath": "Demo Project",
+      "System.Id": 1102,
+      "System.IterationPath": "Demo Project",
+      "System.State": "Closed",
+      "System.Title": "Diagnosable monitor service — phase 1",
+      "System.WorkItemType": "Epic",
+      "System.Tags": "audit"
+    },
+    "id": 1102,
+    "relations": null,
+    "rev": 3,
+    "url": "https://dev.azure.com/demo-org/_apis/wit/workItems/1102"
+  }
+]

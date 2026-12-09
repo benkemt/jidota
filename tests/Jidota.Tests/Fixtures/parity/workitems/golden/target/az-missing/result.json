@@ -1,0 +1,18 @@
+{
+  "exit": 1,
+  "stdout": "{\n  \"error\": \"'az' not found on PATH\"\n}\n",
+  "crash": null,
+  "calls": [
+    [
+      "git",
+      "rev-parse",
+      "--show-toplevel"
+    ],
+    [
+      "git",
+      "rev-parse",
+      "--git-common-dir"
+    ]
+  ],
+  "target": null
+}

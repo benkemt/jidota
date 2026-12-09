@@ -1,0 +1,33 @@
+{
+  "exit": 3,
+  "stdout": "{\n  \"error\": \"2 rule(s) broken in plan.json\",\n  \"errors\": [\n    \"timer: parent 'config' must be a key listed before this item\",\n    \"observability: priority 1, its most severe child has 2\"\n  ],\n  \"warnings\": [\n    \"observability: 2 features, 3 to 10 expected per epic\"\n  ]\n}\n",
+  "crash": null,
+  "calls": [
+    [
+      "git",
+      "rev-parse",
+      "--show-toplevel"
+    ],
+    [
+      "git",
+      "rev-parse",
+      "--git-common-dir"
+    ],
+    [
+      "git",
+      "rev-parse",
+      "--show-toplevel"
+    ],
+    [
+      "git",
+      "rev-parse",
+      "--show-toplevel"
+    ],
+    [
+      "git",
+      "ls-files"
+    ]
+  ],
+  "proposal": null,
+  "checked": false
+}

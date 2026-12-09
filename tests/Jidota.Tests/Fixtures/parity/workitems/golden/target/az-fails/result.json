@@ -1,0 +1,32 @@
+{
+  "exit": 1,
+  "stdout": "{\n  \"error\": \"az devops project show failed: ERROR: TF200016: The following project does not exist: Nope. Verify that the name of the project is correct.\"\n}\n",
+  "crash": null,
+  "calls": [
+    [
+      "git",
+      "rev-parse",
+      "--show-toplevel"
+    ],
+    [
+      "git",
+      "rev-parse",
+      "--git-common-dir"
+    ],
+    [
+      "az",
+      "devops",
+      "project",
+      "show",
+      "--project",
+      "Nope",
+      "--query",
+      "capabilities.processTemplate.templateName",
+      "--org",
+      "https://dev.azure.com/demo-org",
+      "-o",
+      "json"
+    ]
+  ],
+  "target": null
+}

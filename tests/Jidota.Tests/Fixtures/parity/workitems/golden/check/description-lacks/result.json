@@ -1,0 +1,33 @@
+{
+  "exit": 3,
+  "stdout": "{\n  \"error\": \"2 rule(s) broken in plan.json\",\n  \"errors\": [\n    \"timer: description lacks Scope, Done when\",\n    \"timer-exit-loop: description lacks Current code, Consequence in production, Expected change\"\n  ],\n  \"warnings\": [\n    \"timer-exit-loop: Current code quotes no <pre> block\"\n  ]\n}\n",
+  "crash": null,
+  "calls": [
+    [
+      "git",
+      "rev-parse",
+      "--show-toplevel"
+    ],
+    [
+      "git",
+      "rev-parse",
+      "--git-common-dir"
+    ],
+    [
+      "git",
+      "rev-parse",
+      "--show-toplevel"
+    ],
+    [
+      "git",
+      "rev-parse",
+      "--show-toplevel"
+    ],
+    [
+      "git",
+      "ls-files"
+    ]
+  ],
+  "proposal": null,
+  "checked": false
+}

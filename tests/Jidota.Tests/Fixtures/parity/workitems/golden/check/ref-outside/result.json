@@ -1,0 +1,33 @@
+{
+  "exit": 3,
+  "stdout": "{\n  \"error\": \"3 rule(s) broken in plan.json\",\n  \"errors\": [\n    \"timer-exit: src/ThreadTimer.cpp:30 is outside src/ThreadTimer.cpp (23 lines)\",\n    \"timer-exit: Config.cpp:5-2 is outside src/Config.cpp (6 lines)\",\n    \"timer-exit: ThreadTimer.cpp:0 is outside src/ThreadTimer.cpp (23 lines)\"\n  ],\n  \"warnings\": []\n}\n",
+  "crash": null,
+  "calls": [
+    [
+      "git",
+      "rev-parse",
+      "--show-toplevel"
+    ],
+    [
+      "git",
+      "rev-parse",
+      "--git-common-dir"
+    ],
+    [
+      "git",
+      "rev-parse",
+      "--show-toplevel"
+    ],
+    [
+      "git",
+      "rev-parse",
+      "--show-toplevel"
+    ],
+    [
+      "git",
+      "ls-files"
+    ]
+  ],
+  "proposal": null,
+  "checked": false
+}

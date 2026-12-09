@@ -1,0 +1,19 @@
+{
+  "exit": 1,
+  "stdout": "{\n  \"error\": \"<root>/work/.git/workitems/audit/plan.json is not valid JSON: Illegal trailing comma before end of object: line 3 column 16 (char 30)\"\n}\n",
+  "crash": null,
+  "calls": [
+    [
+      "git",
+      "rev-parse",
+      "--show-toplevel"
+    ],
+    [
+      "git",
+      "rev-parse",
+      "--git-common-dir"
+    ]
+  ],
+  "proposal": null,
+  "checked": false
+}

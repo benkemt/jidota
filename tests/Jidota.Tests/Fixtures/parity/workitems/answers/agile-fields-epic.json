@@ -1,0 +1,101 @@
+{
+  "count": 8,
+  "value": [
+    {
+      "alwaysRequired": true,
+      "allowedValues": [],
+      "defaultValue": null,
+      "dependentFields": [],
+      "helpText": null,
+      "name": "Title",
+      "referenceName": "System.Title",
+      "url": "https://dev.azure.com/demo-org/_apis/wit/fields/System.Title"
+    },
+    {
+      "alwaysRequired": false,
+      "allowedValues": [
+        "New",
+        "Active",
+        "Closed"
+      ],
+      "defaultValue": null,
+      "dependentFields": [],
+      "helpText": null,
+      "name": "State",
+      "referenceName": "System.State",
+      "url": "https://dev.azure.com/demo-org/_apis/wit/fields/System.State"
+    },
+    {
+      "alwaysRequired": false,
+      "allowedValues": [],
+      "defaultValue": null,
+      "dependentFields": [],
+      "helpText": null,
+      "name": "Tags",
+      "referenceName": "System.Tags",
+      "url": "https://dev.azure.com/demo-org/_apis/wit/fields/System.Tags"
+    },
+    {
+      "alwaysRequired": true,
+      "allowedValues": [],
+      "defaultValue": null,
+      "dependentFields": [],
+      "helpText": null,
+      "name": "Area Path",
+      "referenceName": "System.AreaPath",
+      "url": "https://dev.azure.com/demo-org/_apis/wit/fields/System.AreaPath"
+    },
+    {
+      "alwaysRequired": false,
+      "allowedValues": [],
+      "defaultValue": null,
+      "dependentFields": [],
+      "helpText": null,
+      "name": "Description",
+      "referenceName": "System.Description",
+      "url": "https://dev.azure.com/demo-org/_apis/wit/fields/System.Description"
+    },
+    {
+      "alwaysRequired": false,
+      "allowedValues": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "defaultValue": null,
+      "dependentFields": [],
+      "helpText": null,
+      "name": "Priority",
+      "referenceName": "Microsoft.VSTS.Common.Priority",
+      "url": "https://dev.azure.com/demo-org/_apis/wit/fields/Microsoft.VSTS.Common.Priority"
+    },
+    {
+      "alwaysRequired": true,
+      "allowedValues": [
+        "Architectural",
+        "Business"
+      ],
+      "defaultValue": null,
+      "dependentFields": [],
+      "helpText": null,
+      "name": "Value Area",
+      "referenceName": "Microsoft.VSTS.Common.ValueArea",
+      "url": "https://dev.azure.com/demo-org/_apis/wit/fields/Microsoft.VSTS.Common.ValueArea"
+    },
+    {
+      "alwaysRequired": false,
+      "allowedValues": [
+        "1 - High",
+        "2 - Medium",
+        "3 - Low"
+      ],
+      "defaultValue": null,
+      "dependentFields": [],
+      "helpText": null,
+      "name": "Risk",
+      "referenceName": "Microsoft.VSTS.Common.Risk",
+      "url": "https://dev.azure.com/demo-org/_apis/wit/fields/Microsoft.VSTS.Common.Risk"
+    }
+  ]
+}

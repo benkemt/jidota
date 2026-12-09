@@ -1,0 +1,33 @@
+{
+  "exit": 0,
+  "stdout": "{\n  \"ok\": true,\n  \"warnings\": [],\n  \"counts\": {\n    \"Epic\": 1,\n    \"Feature\": 3,\n    \"User Story\": 4,\n    \"Task\": 5\n  },\n  \"story_points_per_epic\": {\n    \"Error-path observability across the monitor service\": 6,\n    \"(existing parent)\": 2\n  },\n  \"story_points\": 8,\n  \"dependencies\": 2,\n  \"proposal_file\": \"<root>/work/.git/workitems/audit/proposal.md\",\n  \"plan_file\": \"<root>/work/.git/workitems/audit/plan.json\"\n}\n",
+  "crash": null,
+  "calls": [
+    [
+      "git",
+      "rev-parse",
+      "--show-toplevel"
+    ],
+    [
+      "git",
+      "rev-parse",
+      "--git-common-dir"
+    ],
+    [
+      "git",
+      "rev-parse",
+      "--show-toplevel"
+    ],
+    [
+      "git",
+      "rev-parse",
+      "--show-toplevel"
+    ],
+    [
+      "git",
+      "ls-files"
+    ]
+  ],
+  "proposal": "# Proposal — AUDIT.md\n\nAzure DevOps: demo-org/Demo Project (process Agile)  \nArea: Demo Project\\Platform · Iteration: Demo Project\n\n## Counts\n\n| Type | Items |\n|---|---|\n| Epic | 1 |\n| Feature | 3 |\n| User Story | 4 |\n| Task | 5 |\n\n| Epic | Story points |\n|---|---|\n| Error-path observability across the monitor service | 6 |\n| (existing parent) | 2 |\n| **Total** | **8** |\n\n## Hierarchy\n\n- **Epic** — Error-path observability across the monitor service · P1\n  - **Feature** — Diagnosable wake-up timer thread · P1\n    - **User Story** — An abnormal wake-up thread exit is identifiable in the log · P1 · 3 pts · Risk 3 - Low\n      - **Task** — Log the CreateEvent failure for m_hAskEnd in the CThreadTimer constructor · P1\n      - **Task** — Tell a requested stop from a wait failure at the end of DoWork · P2\n  - **Feature** — Diagnosable message sender · P2\n    - **User Story** — A message dropped for a missing proxy is visible in the log · P2 · 2 pts · Risk 2 - Medium\n      - **Task** — Log the message dropped when m_proxy is null in CSender::Send · P2\n  - **Feature** — Traceable timer configuration · P2\n    - **User Story** — A zero wake-up period is reported at start-up · P2 · 1 pts · Risk 3 - Low\n      - **Task** — Log a zero period in CConfig::ReadPeriod · P2\n- **User Story** — A retried send is counted in the log · P3 · 2 pts · Risk 3 - Low (under #1180)\n  - **Task** — Log the attempt number around m_proxy->Post · P3\n\n## Dependencies\n\nPredecessor → successor: the successor waits for the predecessor.\n\n- Task — Log the message dropped when m_proxy is null in CSender::Send → #1205 (existing)\n- User Story — An abnormal wake-up thread exit is identifiable in the log → User Story — A zero wake-up period is reported at start-up\n\n## Sample Feature\n\n```\nTitle          Diagnosable wake-up timer thread\nParent         Epic — Error-path observability across the monitor service\nState          New\nValue Area     Architectural\nPriority       1\nTags           (none)\n```\n\n**Description**\n\nProblem. The wake-up thread can stop for good without a trace.\n\nScope. The CThreadTimer class only.\n\nDone when. Every exit of the thread is logged with its cause.\n\nChildren\n\n- An abnormal wake-up thread exit is identifiable in the log\n\n**Sources**\n\n- answers.md round 1\n- AUDIT.md section 12\n",
+  "checked": true
+}

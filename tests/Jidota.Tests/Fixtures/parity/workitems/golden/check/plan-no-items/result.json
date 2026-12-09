@@ -1,0 +1,33 @@
+{
+  "exit": 3,
+  "stdout": "{\n  \"error\": \"plan.json has no items\",\n  \"errors\": [\n    \"plan.json has no items\"\n  ]\n}\n",
+  "crash": null,
+  "calls": [
+    [
+      "git",
+      "rev-parse",
+      "--show-toplevel"
+    ],
+    [
+      "git",
+      "rev-parse",
+      "--git-common-dir"
+    ],
+    [
+      "git",
+      "rev-parse",
+      "--show-toplevel"
+    ],
+    [
+      "git",
+      "rev-parse",
+      "--show-toplevel"
+    ],
+    [
+      "git",
+      "ls-files"
+    ]
+  ],
+  "proposal": null,
+  "checked": true
+}

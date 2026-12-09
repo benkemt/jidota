@@ -1,0 +1,33 @@
+{
+  "exit": 3,
+  "stdout": "{\n  \"error\": \"6 rule(s) broken in plan.json\",\n  \"errors\": [\n    \"timer: priority must be one of 1, 2, 3, 4\",\n    \"timer-exit-loop: priority must be one of 1, 2, 3, 4\",\n    \"config-period-log: priority must be one of 1, 2, 3, 4\",\n    \"retry-visible-log: priority must be one of 1, 2, 3, 4\",\n    \"observability: priority 1, its most severe child has 2\",\n    \"retry-visible: priority 3, its most severe child has True\"\n  ],\n  \"warnings\": []\n}\n",
+  "crash": null,
+  "calls": [
+    [
+      "git",
+      "rev-parse",
+      "--show-toplevel"
+    ],
+    [
+      "git",
+      "rev-parse",
+      "--git-common-dir"
+    ],
+    [
+      "git",
+      "rev-parse",
+      "--show-toplevel"
+    ],
+    [
+      "git",
+      "rev-parse",
+      "--show-toplevel"
+    ],
+    [
+      "git",
+      "ls-files"
+    ]
+  ],
+  "proposal": null,
+  "checked": false
+}

@@ -1,0 +1,33 @@
+{
+  "exit": 0,
+  "stdout": "{\n  \"ok\": true,\n  \"warnings\": [],\n  \"counts\": {\n    \"Epic\": 1,\n    \"Feature\": 3,\n    \"User Story\": 4,\n    \"Task\": 5\n  },\n  \"story_points_per_epic\": {\n    \"Error-path observability across the monitor service\": 6,\n    \"(existing parent)\": 2\n  },\n  \"story_points\": 8,\n  \"dependencies\": 2,\n  \"proposal_file\": \"<root>/work/.git/workitems/audit/proposal.md\",\n  \"plan_file\": \"<root>/work/.git/workitems/audit/plan.json\"\n}\n",
+  "crash": null,
+  "calls": [
+    [
+      "git",
+      "rev-parse",
+      "--show-toplevel"
+    ],
+    [
+      "git",
+      "rev-parse",
+      "--git-common-dir"
+    ],
+    [
+      "git",
+      "rev-parse",
+      "--show-toplevel"
+    ],
+    [
+      "git",
+      "rev-parse",
+      "--show-toplevel"
+    ],
+    [
+      "git",
+      "ls-files"
+    ]
+  ],
+  "proposal": "# Proposal — AUDIT.md\n\nAzure DevOps: demo-org/Demo Project (process Agile)  \nArea: Demo Project\\Platform · Iteration: Demo Project\n\n## Counts\n\n| Type | Items |\n|---|---|\n| Epic | 1 |\n| Feature | 3 |\n| User Story | 4 |\n| Task | 5 |\n\n| Epic | Story points |\n|---|---|\n| Error-path observability across the monitor service | 6 |\n| (existing parent) | 2 |\n| **Total** | **8** |\n\n## Hierarchy\n\n- **Epic** — Error-path observability across the monitor service · P1\n  - **Feature** — Diagnosable wake-up timer thread · P1\n    - **User Story** — An abnormal wake-up thread exit is identifiable in the log · P1 · 3 pts · Risk 3 - Low\n      - **Task** — Log the CreateEvent failure for m_hAskEnd in the CThreadTimer constructor · P1\n      - **Task** — Tell a requested stop from a wait failure at the end of DoWork · P2\n  - **Feature** — Diagnosable message sender · P2\n    - **User Story** — A message dropped for a missing proxy is visible in the log · P2 · 2 pts · Risk 2 - Medium\n      - **Task** — Log the message dropped when m_proxy is null in CSender::Send · P2\n  - **Feature** — Traceable timer configuration · P2\n    - **User Story** — A zero wake-up period is reported at start-up · P2 · 1 pts · Risk 3 - Low\n      - **Task** — Log a zero period in CConfig::ReadPeriod · P2\n- **User Story** — A retried send is counted in the log · P3 · 2 pts · Risk 3 - Low (under #1180)\n  - **Task** — Log the attempt number around m_proxy->Post · P3\n\n## Dependencies\n\nPredecessor → successor: the successor waits for the predecessor.\n\n- Task — Log the message dropped when m_proxy is null in CSender::Send → #1205 (existing)\n- User Story — An abnormal wake-up thread exit is identifiable in the log → User Story — A zero wake-up period is reported at start-up\n\n## Sample User Story\n\n```\nTitle          An abnormal wake-up thread exit is identifiable in the log\nParent         Feature — Diagnosable wake-up timer thread\nState          New\nValue Area     Architectural\nStory Points   3\nPriority       1\nRisk           3 - Low\nSuccessors     User Story — A zero wake-up period is reported at start-up\nTags           (none)\n```\n\n**Description**\n\nAs an operator investigating a machine that no longer receives wake-ups, I want the log to state why the wake-up thread stopped, so that I can tell a normal shutdown from a permanent loss of function.\n\nCurrent situation. CThreadTimer::DoWork can end without a line reporting it; the service keeps running.\n\nPaths involved\n\n- src/ThreadTimer.cpp:6 — the CreateEvent result is not tested.\n- ThreadTimer.cpp:9-17 — a requested stop and a wait failure share one exit & one log.\n\nBackground. A review of the error paths found that the timer thread is the only worker whose failures leave no trace.\n\nOut of scope. Sender and configuration logging, covered by the sibling features.\n\n**Acceptance Criteria**\n\n1. When CreateEvent(m_hAskEnd) fails, then an ERROR line carrying GetLastError() is written at construction.\n2. When the loop exits on WAIT_FAILED, then an ERROR line states that wake-ups have stopped.\n3. When a nominal start, wake-ups and requested stop cycle runs in Release at Info level, then none of the new ERROR lines is produced.\n4. Thread behaviour is unchanged: this story adds logging only.\n\n**Sources**\n\n- AUDIT.md section 12\n- src/ThreadTimer.cpp:6\n",
+  "checked": true
+}

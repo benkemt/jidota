@@ -1,0 +1,42 @@
+[
+  [
+    "<p>One</p><p>Two</p>",
+    "One\n\nTwo"
+  ],
+  [
+    "<ol><li>a</li><li>b<ol><li>c</li></ol></li><li>d</li></ol><ul><li>e</li></ul><li>f</li>",
+    "1. a\n2. b\n\n1. c\n3. d\n\n- e\n- f"
+  ],
+  [
+    "<pre>  x = 1;\n  y = 2;</pre>after",
+    "x = 1;\n  y = 2;\nafter"
+  ],
+  [
+    "<br/>x<br>y<div>z</div><pre/>w<ol/>v<li>u</li>",
+    "x\ny\nz\n\nw\n\nv\n- u"
+  ],
+  [
+    "<h2>T</h2><table><tr><td>a</td></tr></table>&nbsp;&amp;lt;&#233;&eacute",
+    "T\na"
+  ],
+  [
+    "<P>Upper</P><OL><LI>one</LI></OL>",
+    "Upper\n\n1. one"
+  ],
+  [
+    "<p>a</p>\n\n\n<p>b</p>   \n",
+    "a\n\nb"
+  ],
+  [
+    "text &amp unfinished &",
+    ""
+  ],
+  [
+    "<script>if (a < b) {}</script><style>p{}</style>kept",
+    "if (a < b) {}p{}kept"
+  ],
+  [
+    "</ol><li>x</li>",
+    "- x"
+  ]
+]

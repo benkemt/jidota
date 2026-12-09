@@ -1,0 +1,33 @@
+{
+  "exit": 3,
+  "stdout": "{\n  \"error\": \"24 rule(s) broken in plan.json\",\n  \"errors\": [\n    \"observability: Epic has no field for value_area in Basic\",\n    \"timer: the Basic process has no work item type for level feature\",\n    \"timer-exit: parent 'timer' must be a key listed before this item\",\n    \"timer-exit: Issue has no field for value_area in Basic\",\n    \"timer-exit: Issue has no field for acceptance_criteria in Basic\",\n    \"timer-exit: Issue has no field for story_points in Basic\",\n    \"timer-exit: Issue has no field for risk in Basic\",\n    \"sender: the Basic process has no work item type for level feature\",\n    \"sender-proxy: parent 'sender' must be a key listed before this item\",\n    \"sender-proxy: Issue has no field for value_area in Basic\",\n    \"sender-proxy: Issue has no field for acceptance_criteria in Basic\",\n    \"sender-proxy: Issue has no field for story_points in Basic\",\n    \"sender-proxy: Issue has no field for risk in Basic\",\n    \"config: the Basic process has no work item type for level feature\",\n    \"config-period: parent 'config' must be a key listed before this item\",\n    \"config-period: Issue has no field for value_area in Basic\",\n    \"config-period: Issue has no field for acceptance_criteria in Basic\",\n    \"config-period: Issue has no field for story_points in Basic\",\n    \"config-period: Issue has no field for risk in Basic\",\n    \"retry-visible: Issue has no field for value_area in Basic\",\n    \"retry-visible: Issue has no field for acceptance_criteria in Basic\",\n    \"retry-visible: Issue has no field for story_points in Basic\",\n    \"retry-visible: Issue has no field for risk in Basic\",\n    \"observability: a epic without any story\"\n  ],\n  \"warnings\": []\n}\n",
+  "crash": null,
+  "calls": [
+    [
+      "git",
+      "rev-parse",
+      "--show-toplevel"
+    ],
+    [
+      "git",
+      "rev-parse",
+      "--git-common-dir"
+    ],
+    [
+      "git",
+      "rev-parse",
+      "--show-toplevel"
+    ],
+    [
+      "git",
+      "rev-parse",
+      "--show-toplevel"
+    ],
+    [
+      "git",
+      "ls-files"
+    ]
+  ],
+  "proposal": null,
+  "checked": false
+}

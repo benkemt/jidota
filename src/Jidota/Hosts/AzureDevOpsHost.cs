@@ -162,6 +162,56 @@ internal sealed class AzureDevOpsHost(CliRetry retry, Recording.ISecretMasker ma
             cancellationToken).ConfigureAwait(false);
     }
 
+    // --- the project, for jidota workitems target (ticket 40) ------------------------------------------------------------
+    //
+    // The calls of workitems.py, argv for argv, each ending with `--org https://dev.azure.com/<org> -o json`. They return the
+    // standard output as az printed it: target.json carries these answers as they are, so WorkItems/ reads them the way the
+    // script's json.loads did. They only read; a failure after the retries throws CliFailureException with the script's
+    // message, `az <first three arguments> failed: <stderr or stdout>`, which target.json may carry (Invariant 12). The §1
+    // non-goal (nothing read from a work item) is about the job loop: these are the workitems skill's own reads (§4).
+
+    /// <summary><c>az devops project show --query capabilities.processTemplate.templateName</c>: the process name, as JSON.</summary>
+    public Task<string> ProcessTemplateAsync(string organisation, string project, CancellationToken cancellationToken = default) =>
+        ReadAsync(organisation, ["devops", "project", "show", "--project", Value(project), "--query", "capabilities.processTemplate.templateName"],
+            cancellationToken);
+
+    /// <summary>The work item types of the project (<c>wit/workItemTypes</c>, API 7.1).</summary>
+    public Task<string> WorkItemTypesAsync(string organisation, string project, CancellationToken cancellationToken = default) =>
+        ReadAsync(organisation, ["devops", "invoke", "--area", "wit", "--resource", "workItemTypes", "--route-parameters", $"project={project}",
+            "--api-version", "7.1"], cancellationToken);
+
+    /// <summary>The fields of one work item type with their allowed values (<c>wit/workItemTypesField</c>, API 7.1).</summary>
+    public Task<string> WorkItemTypeFieldsAsync(string organisation, string project, string type, CancellationToken cancellationToken = default) =>
+        ReadAsync(organisation, ["devops", "invoke", "--area", "wit", "--resource", "workItemTypesField", "--route-parameters", $"project={project}",
+            $"type={type}", "--query-parameters", "$expand=allowedValues", "--api-version", "7.1"], cancellationToken);
+
+    /// <summary><c>az boards area project list --depth 4</c>: the area tree.</summary>
+    public Task<string> AreasAsync(string organisation, string project, CancellationToken cancellationToken = default) =>
+        ReadAsync(organisation, ["boards", "area", "project", "list", "--project", Value(project), "--depth", "4"], cancellationToken);
+
+    /// <summary><c>az boards iteration project list --depth 4</c>: the iteration tree.</summary>
+    public Task<string> IterationsAsync(string organisation, string project, CancellationToken cancellationToken = default) =>
+        ReadAsync(organisation, ["boards", "iteration", "project", "list", "--project", Value(project), "--depth", "4"], cancellationToken);
+
+    /// <summary><c>az boards query --wiql &lt;wiql&gt;</c>: the work items a WIQL query selects, with their fields.</summary>
+    public Task<string> QueryAsync(string organisation, string project, string wiql, CancellationToken cancellationToken = default) =>
+        ReadAsync(organisation, ["boards", "query", "--wiql", Value(wiql), "--project", Value(project)], cancellationToken);
+
+    // az is a Python program: without it, its output is in the console code page on Windows. workitems.py set it for the az
+    // it started, as fetch_source.py does (ticket 36).
+    private static readonly Dictionary<string, string?> Utf8Output = new() { ["PYTHONIOENCODING"] = "utf-8" };
+
+    private async Task<string> ReadAsync(string organisation, string[] arguments, CancellationToken cancellationToken)
+    {
+        var outcome = await retry.RunAsync(
+            new ProcessRequest(Az, [.. arguments, "--org", $"https://dev.azure.com/{Value(organisation)}", "-o", "json"]) { Environment = Utf8Output },
+            cancellationToken).ConfigureAwait(false);
+        if (outcome.Failure is not { } failure)
+            return outcome.Result.Stdout;
+        var detail = outcome.Result.Stderr.Trim() is { Length: > 0 } stderr ? stderr : outcome.Result.Stdout.Trim();
+        throw new CliFailureException(failure with { Message = $"az {string.Join(' ', arguments.Take(3))} failed: {detail}" });
+    }
+
     // Every command ends with the organisation and JSON output.
     private async Task<string> RunAsync(RemoteRepository ado, string[] arguments, CancellationToken cancellationToken)
     {

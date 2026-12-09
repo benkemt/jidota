@@ -1,0 +1,33 @@
+{
+  "exit": 3,
+  "stdout": "{\n  \"error\": \"3 rule(s) broken in plan.json\",\n  \"errors\": [\n    \"timer-exit: story_points must be one of 1, 2, 3, 5, 8\",\n    \"sender-proxy: story_points must be one of 1, 2, 3, 5, 8\",\n    \"config-period: story_points must be one of 1, 2, 3, 5, 8\"\n  ],\n  \"warnings\": []\n}\n",
+  "crash": null,
+  "calls": [
+    [
+      "git",
+      "rev-parse",
+      "--show-toplevel"
+    ],
+    [
+      "git",
+      "rev-parse",
+      "--git-common-dir"
+    ],
+    [
+      "git",
+      "rev-parse",
+      "--show-toplevel"
+    ],
+    [
+      "git",
+      "rev-parse",
+      "--show-toplevel"
+    ],
+    [
+      "git",
+      "ls-files"
+    ]
+  ],
+  "proposal": null,
+  "checked": false
+}

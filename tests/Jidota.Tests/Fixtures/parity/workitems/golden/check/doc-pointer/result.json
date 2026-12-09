@@ -1,0 +1,33 @@
+{
+  "exit": 3,
+  "stdout": "{\n  \"error\": \"1 rule(s) broken in plan.json\",\n  \"errors\": [\n    \"timer: 'Section 12, §3.1, chapters 4' sends the reader to the document, write the information itself and keep the reference in sources\"\n  ],\n  \"warnings\": [\n    \"timer: no code detail in an feature description\"\n  ]\n}\n",
+  "crash": null,
+  "calls": [
+    [
+      "git",
+      "rev-parse",
+      "--show-toplevel"
+    ],
+    [
+      "git",
+      "rev-parse",
+      "--git-common-dir"
+    ],
+    [
+      "git",
+      "rev-parse",
+      "--show-toplevel"
+    ],
+    [
+      "git",
+      "rev-parse",
+      "--show-toplevel"
+    ],
+    [
+      "git",
+      "ls-files"
+    ]
+  ],
+  "proposal": null,
+  "checked": false
+}

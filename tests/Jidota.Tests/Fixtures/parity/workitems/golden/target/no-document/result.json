@@ -1,0 +1,7 @@
+{
+  "exit": 1,
+  "stdout": "{\n  \"error\": \"MISSING.md: no such file\"\n}\n",
+  "crash": null,
+  "calls": [],
+  "target": null
+}

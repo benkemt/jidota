@@ -1,0 +1,36 @@
+{
+  "attributes": null,
+  "children": [
+    {
+      "attributes": {
+        "finishDate": "2026-12-11T00:00:00Z",
+        "startDate": "2026-11-30T00:00:00Z"
+      },
+      "hasChildren": false,
+      "id": 12,
+      "identifier": "i-12",
+      "name": "Sprint 1",
+      "path": "\\Demo Project\\Iteration\\Sprint 1",
+      "structureType": "iteration"
+    },
+    {
+      "attributes": {
+        "finishDate": "2026-12-25T00:00:00Z",
+        "startDate": "2026-12-14T00:00:00Z"
+      },
+      "hasChildren": false,
+      "id": 13,
+      "identifier": "i-13",
+      "name": "Sprint 2",
+      "path": "\\Demo Project\\Iteration\\Sprint 2",
+      "structureType": "iteration"
+    }
+  ],
+  "hasChildren": true,
+  "id": 11,
+  "identifier": "i-11",
+  "name": "Demo Project",
+  "path": "\\Demo Project\\Iteration",
+  "structureType": "iteration",
+  "url": "https://dev.azure.com/demo-org/Demo%20Project/_apis/wit/classificationNodes/Iterations"
+}

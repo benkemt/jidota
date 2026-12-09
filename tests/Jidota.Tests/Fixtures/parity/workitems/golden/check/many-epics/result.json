@@ -1,0 +1,33 @@
+{
+  "exit": 3,
+  "stdout": "{\n  \"error\": \"3 rule(s) broken in plan.json\",\n  \"errors\": [\n    \"epic-0: a epic without any feature\",\n    \"epic-1: a epic without any feature\",\n    \"epic-2: a epic without any feature\"\n  ],\n  \"warnings\": [\n    \"4 epics, 1 to 3 expected per document\"\n  ]\n}\n",
+  "crash": null,
+  "calls": [
+    [
+      "git",
+      "rev-parse",
+      "--show-toplevel"
+    ],
+    [
+      "git",
+      "rev-parse",
+      "--git-common-dir"
+    ],
+    [
+      "git",
+      "rev-parse",
+      "--show-toplevel"
+    ],
+    [
+      "git",
+      "rev-parse",
+      "--show-toplevel"
+    ],
+    [
+      "git",
+      "ls-files"
+    ]
+  ],
+  "proposal": null,
+  "checked": false
+}

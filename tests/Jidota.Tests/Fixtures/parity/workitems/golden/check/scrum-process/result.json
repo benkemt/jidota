@@ -1,0 +1,33 @@
+{
+  "exit": 3,
+  "stdout": "{\n  \"error\": \"5 rule(s) broken in plan.json\",\n  \"errors\": [\n    \"plan: area 'Demo Project\\\\Platform' is not a path of Demo Project\",\n    \"timer-exit: Product Backlog Item has no field for risk in Scrum\",\n    \"sender-proxy: Product Backlog Item has no field for risk in Scrum\",\n    \"config-period: Product Backlog Item has no field for risk in Scrum\",\n    \"retry-visible: Product Backlog Item has no field for risk in Scrum\"\n  ],\n  \"warnings\": []\n}\n",
+  "crash": null,
+  "calls": [
+    [
+      "git",
+      "rev-parse",
+      "--show-toplevel"
+    ],
+    [
+      "git",
+      "rev-parse",
+      "--git-common-dir"
+    ],
+    [
+      "git",
+      "rev-parse",
+      "--show-toplevel"
+    ],
+    [
+      "git",
+      "rev-parse",
+      "--show-toplevel"
+    ],
+    [
+      "git",
+      "ls-files"
+    ]
+  ],
+  "proposal": null,
+  "checked": false
+}

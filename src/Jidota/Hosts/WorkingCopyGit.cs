@@ -1,8 +1,9 @@
 namespace Jidota.Hosts;
 
 /// <summary>
-/// The git of <c>jidota pr collect | open</c> (ticket 39): commands in the owner's working copy, where the branch-to-pr skill
-/// runs, not in a clone of the jidota folder — Invariant 9 is about the job loop. Each method is one command of
+/// The git of <c>jidota pr collect | open</c> (ticket 39) and <c>jidota workitems</c> (ticket 40): commands in the owner's
+/// working copy, where the branch-to-pr and workitems skills run, not in a clone of the jidota folder — Invariant 9 is about
+/// the job loop. Each method is one command of
 /// <c>branch_to_pr.py</c>, argv for argv; a command the script ran with <c>check=True</c> throws
 /// <see cref="GitCommandException"/> with its message, <c>git &lt;first three arguments&gt; failed: &lt;stderr or stdout&gt;</c>.
 /// </summary>
@@ -74,6 +75,14 @@ internal sealed class WorkingCopyGit(IProcessRunner runner, CliRetry retry, stri
     /// <summary><c>git rev-parse --git-common-dir</c>: the git directory shared by every worktree of the repository.</summary>
     public Task<string> CommonDirectoryAsync(CancellationToken cancellationToken = default) =>
         CheckedAsync(["rev-parse", "--git-common-dir"], cancellationToken);
+
+    /// <summary><c>git rev-parse --show-toplevel</c>, trimmed: the root of the working tree (<c>jidota workitems</c>, ticket 40).</summary>
+    public Task<string> TopLevelAsync(CancellationToken cancellationToken = default) =>
+        CheckedAsync(["rev-parse", "--show-toplevel"], cancellationToken);
+
+    /// <summary><c>git ls-files</c>, untrimmed: the files git tracks, one per line (<c>jidota workitems</c>, ticket 40).</summary>
+    public Task<string> TrackedFilesAsync(CancellationToken cancellationToken = default) =>
+        CheckedAsync(["ls-files"], cancellationToken, trim: false);
 
     /// <summary>
     /// <c>git push -u origin &lt;branch&gt;:&lt;branch&gt;</c>, retried on a transient failure: the branch to the branch of the same

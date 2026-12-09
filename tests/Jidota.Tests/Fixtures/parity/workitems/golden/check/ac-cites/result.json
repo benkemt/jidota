@@ -1,0 +1,33 @@
+{
+  "exit": 3,
+  "stdout": "{\n  \"error\": \"3 rule(s) broken in plan.json\",\n  \"errors\": [\n    \"timer-exit acceptance criteria: cites the source document AUDIT.md, write what it says instead\",\n    \"timer-exit acceptance criteria: 'section 12' sends the reader to the document, write the information itself and keep the reference in sources\",\n    \"timer-exit: src/ThreadTimer.cpp:99 is outside src/ThreadTimer.cpp (23 lines)\"\n  ],\n  \"warnings\": [\n    \"timer-exit acceptance criteria: TT-02 mean nothing without the document, say what was found and keep the identifier in sources\"\n  ]\n}\n",
+  "crash": null,
+  "calls": [
+    [
+      "git",
+      "rev-parse",
+      "--show-toplevel"
+    ],
+    [
+      "git",
+      "rev-parse",
+      "--git-common-dir"
+    ],
+    [
+      "git",
+      "rev-parse",
+      "--show-toplevel"
+    ],
+    [
+      "git",
+      "rev-parse",
+      "--show-toplevel"
+    ],
+    [
+      "git",
+      "ls-files"
+    ]
+  ],
+  "proposal": null,
+  "checked": false
+}

@@ -1,0 +1,49 @@
+{
+  "exit": 1,
+  "stdout": "{\n  \"error\": \"project Demo Project has none of the story types ['User Story', 'Product Backlog Item', 'Issue']\",\n  \"work_item_types\": [\n    \"Bug\",\n    \"Epic\",\n    \"Task\",\n    \"Änderung\"\n  ]\n}\n",
+  "crash": null,
+  "calls": [
+    [
+      "git",
+      "rev-parse",
+      "--show-toplevel"
+    ],
+    [
+      "git",
+      "rev-parse",
+      "--git-common-dir"
+    ],
+    [
+      "az",
+      "devops",
+      "project",
+      "show",
+      "--project",
+      "Demo Project",
+      "--query",
+      "capabilities.processTemplate.templateName",
+      "--org",
+      "https://dev.azure.com/demo-org",
+      "-o",
+      "json"
+    ],
+    [
+      "az",
+      "devops",
+      "invoke",
+      "--area",
+      "wit",
+      "--resource",
+      "workItemTypes",
+      "--route-parameters",
+      "project=Demo Project",
+      "--api-version",
+      "7.1",
+      "--org",
+      "https://dev.azure.com/demo-org",
+      "-o",
+      "json"
+    ]
+  ],
+  "target": null
+}

@@ -1,0 +1,33 @@
+{
+  "exit": 3,
+  "stdout": "{\n  \"error\": \"5 rule(s) broken in plan.json\",\n  \"errors\": [\n    \"timer-exit-createevent: title carries a number or an identifier: [T3] Log the CreateEvent failure\",\n    \"timer-exit-loop: title carries a number or an identifier: 1.2 Tell a stop from a failure\",\n    \"sender-proxy-log: title carries a number or an identifier: Fix TT-02 in the sender, keep UTF-8 and ISO-27001 aside\",\n    \"config-period-log: title carries a number or an identifier: Story #4 log a zero period\",\n    \"retry-visible-log: title carries a number or an identifier: US 1.1 log the attempt number\"\n  ],\n  \"warnings\": []\n}\n",
+  "crash": null,
+  "calls": [
+    [
+      "git",
+      "rev-parse",
+      "--show-toplevel"
+    ],
+    [
+      "git",
+      "rev-parse",
+      "--git-common-dir"
+    ],
+    [
+      "git",
+      "rev-parse",
+      "--show-toplevel"
+    ],
+    [
+      "git",
+      "rev-parse",
+      "--show-toplevel"
+    ],
+    [
+      "git",
+      "ls-files"
+    ]
+  ],
+  "proposal": null,
+  "checked": false
+}

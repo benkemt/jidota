@@ -1,0 +1,29 @@
+{
+  "count": 4,
+  "value": [
+    {
+      "name": "Epic",
+      "referenceName": "Microsoft.VSTS.WorkItemTypes.Epic",
+      "description": "Epic type",
+      "isDisabled": false
+    },
+    {
+      "name": "Bug",
+      "referenceName": "Microsoft.VSTS.WorkItemTypes.Bug",
+      "description": "Bug type",
+      "isDisabled": false
+    },
+    {
+      "name": "Task",
+      "referenceName": "Microsoft.VSTS.WorkItemTypes.Task",
+      "description": "Task type",
+      "isDisabled": false
+    },
+    {
+      "name": "Änderung",
+      "referenceName": "Microsoft.VSTS.WorkItemTypes.Änderung",
+      "description": "Änderung type",
+      "isDisabled": false
+    }
+  ]
+}

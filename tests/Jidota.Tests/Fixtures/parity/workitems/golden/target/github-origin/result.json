@@ -1,0 +1,29 @@
+{
+  "exit": 1,
+  "stdout": "{\n  \"error\": \"no Azure DevOps project known: origin is not an Azure DevOps repository, pass --org and --project\",\n  \"origin\": \"https://github.com/benkemt/demo-app.git\"\n}\n",
+  "crash": null,
+  "calls": [
+    [
+      "git",
+      "rev-parse",
+      "--show-toplevel"
+    ],
+    [
+      "git",
+      "rev-parse",
+      "--git-common-dir"
+    ],
+    [
+      "git",
+      "rev-parse",
+      "--show-toplevel"
+    ],
+    [
+      "git",
+      "remote",
+      "get-url",
+      "origin"
+    ]
+  ],
+  "target": null
+}

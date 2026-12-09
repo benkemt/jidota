@@ -1,0 +1,41 @@
+{
+  "attributes": null,
+  "children": [
+    {
+      "attributes": null,
+      "children": [
+        {
+          "attributes": null,
+          "hasChildren": false,
+          "id": 4,
+          "identifier": "a-4",
+          "name": "Logging",
+          "path": "\\Demo Project\\Area\\Platform\\Logging",
+          "structureType": "area"
+        }
+      ],
+      "hasChildren": true,
+      "id": 2,
+      "identifier": "a-2",
+      "name": "Platform",
+      "path": "\\Demo Project\\Area\\Platform",
+      "structureType": "area"
+    },
+    {
+      "attributes": null,
+      "hasChildren": false,
+      "id": 3,
+      "identifier": "a-3",
+      "name": "Web",
+      "path": "\\Demo Project\\Area\\Web",
+      "structureType": "area"
+    }
+  ],
+  "hasChildren": true,
+  "id": 1,
+  "identifier": "a-1",
+  "name": "Demo Project",
+  "path": "\\Demo Project\\Area",
+  "structureType": "area",
+  "url": "https://dev.azure.com/demo-org/Demo%20Project/_apis/wit/classificationNodes/Areas"
+}

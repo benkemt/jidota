@@ -1,0 +1,23 @@
+{
+  "count": 3,
+  "value": [
+    {
+      "name": "Epic",
+      "referenceName": "Microsoft.VSTS.WorkItemTypes.Epic",
+      "description": "Epic type",
+      "isDisabled": false
+    },
+    {
+      "name": "Issue",
+      "referenceName": "Microsoft.VSTS.WorkItemTypes.Issue",
+      "description": "Issue type",
+      "isDisabled": false
+    },
+    {
+      "name": "Task",
+      "referenceName": "Microsoft.VSTS.WorkItemTypes.Task",
+      "description": "Task type",
+      "isDisabled": false
+    }
+  ]
+}

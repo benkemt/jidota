@@ -1,0 +1,179 @@
+{
+  "source": "AUDIT.md",
+  "area": "Demo Project\\Platform",
+  "iteration": null,
+  "items": [
+    {
+      "key": "observability",
+      "level": "epic",
+      "parent": null,
+      "title": "Error-path observability across the monitor service",
+      "description": "<p><strong>Problem.</strong> Operators of the monitor service cannot tell a normal stop from a silent failure.</p><p><strong>Scope.</strong> The timer, the sender and the configuration reader; not the web front end.</p>",
+      "sources": [
+        "answers.md round 1"
+      ],
+      "priority": 1,
+      "value_area": "Architectural"
+    },
+    {
+      "key": "timer",
+      "level": "feature",
+      "parent": "observability",
+      "title": "Diagnosable wake-up timer thread",
+      "description": "<p><strong>Problem.</strong> The wake-up thread can stop for good without a trace.</p><p><strong>Scope.</strong> The CThreadTimer class only.</p><p><strong>Done when.</strong> Every exit of the thread is logged with its cause.</p>",
+      "sources": [
+        "answers.md round 1",
+        "AUDIT.md section 12"
+      ],
+      "priority": 1,
+      "value_area": "Architectural"
+    },
+    {
+      "key": "timer-exit",
+      "level": "story",
+      "parent": "timer",
+      "title": "An abnormal wake-up thread exit is identifiable in the log",
+      "description": "<p><strong>As an</strong> operator investigating a machine that no longer receives wake-ups, <strong>I want</strong> the log to state why the wake-up thread stopped, <strong>so that</strong> I can tell a normal shutdown from a permanent loss of function.</p><p><strong>Current situation.</strong> <code>CThreadTimer::DoWork</code> can end without a line reporting it; the service keeps running.</p><p><strong>Paths involved</strong></p><ul><li><code>src/ThreadTimer.cpp:6</code> — the CreateEvent result is not tested.</li><li><code>ThreadTimer.cpp:9-17</code> — a requested stop and a wait failure share one exit &amp; one log.</li></ul><p><strong>Background.</strong> A review of the error paths found that the timer thread is the only worker whose failures leave no trace.</p><p><strong>Out of scope.</strong> Sender and configuration logging, covered by the sibling features.</p>",
+      "acceptance_criteria": "<ol><li>When <code>CreateEvent(m_hAskEnd)</code> fails, then an ERROR line carrying <code>GetLastError()</code> is written at construction.</li><li>When the loop exits on <code>WAIT_FAILED</code>, then an ERROR line states that wake-ups have stopped.</li><li>When a nominal start, wake-ups and requested stop cycle runs in Release at Info level, then none of the new ERROR lines is produced.</li><li>Thread behaviour is unchanged: this story adds logging only.</li></ol>",
+      "story_points": 3,
+      "risk": "3 - Low",
+      "priority": 1,
+      "value_area": "Architectural",
+      "sources": [
+        "AUDIT.md section 12",
+        "src/ThreadTimer.cpp:6"
+      ]
+    },
+    {
+      "key": "timer-exit-createevent",
+      "level": "task",
+      "parent": "timer-exit",
+      "title": "Log the CreateEvent failure for m_hAskEnd in the CThreadTimer constructor",
+      "description": "<p><strong>Location</strong> — <code>src/ThreadTimer.cpp:6</code></p><p><strong>Current code</strong></p><pre>    m_hAskEnd = ::CreateEvent(NULL, FALSE, FALSE, NULL);\n…\n    LOG_DEBUG(&quot;done&quot;);</pre><p><strong>Consequence in production</strong> — no wake-up.</p><p><strong>Expected change</strong> — log it.</p>",
+      "priority": 1,
+      "sources": [
+        "src/ThreadTimer.cpp:6"
+      ]
+    },
+    {
+      "key": "timer-exit-loop",
+      "level": "task",
+      "parent": "timer-exit",
+      "title": "Tell a requested stop from a wait failure at the end of DoWork",
+      "description": "<p><strong>Location</strong> — <code>ThreadTimer.cpp:12-16</code></p><p><strong>Current code</strong></p><pre>while (WaitForSingleObject(m_hAskEnd, m_period) == WAIT_TIMEOUT)\n...\n    LOG_DEBUG(&quot;timer thread stopped&quot;);</pre><p><strong>Consequence in production</strong> — a wait failure is logged as a normal stop.</p><p><strong>Expected change</strong> — log WAIT_FAILED as an ERROR with <code>GetLastError()</code>.</p>",
+      "priority": 2,
+      "sources": [
+        "src/ThreadTimer.cpp:12-16"
+      ]
+    },
+    {
+      "key": "sender",
+      "level": "feature",
+      "parent": "observability",
+      "title": "Diagnosable message sender",
+      "description": "<p><strong>Problem.</strong> Messages are dropped without a log when no proxy is set.</p><p><strong>Scope.</strong> CSender::Send.</p><p><strong>Done when.</strong> A dropped message is logged.</p>",
+      "sources": [
+        "answers.md round 2"
+      ],
+      "priority": 2,
+      "value_area": "Architectural"
+    },
+    {
+      "key": "sender-proxy",
+      "level": "story",
+      "parent": "sender",
+      "title": "A message dropped for a missing proxy is visible in the log",
+      "description": "<p><strong>As an</strong> support engineer, <strong>I want</strong> each dropped message logged, <strong>so that</strong> I can explain a missing notification.</p><p><strong>Current situation.</strong> <code>CSender::Send</code> returns early when <code>m_proxy</code> is null.</p><p><strong>Paths involved</strong></p><ul><li><code>src/Sender.cpp:4-5</code> — the early return drops the message.</li></ul><p><strong>Background.</strong> The review found that the sender drops messages silently when no proxy is configured.</p><p><strong>Out of scope.</strong> Retries, covered by another story.</p>",
+      "acceptance_criteria": "<ol><li>When <code>m_proxy</code> is null, then a WARNING line names the message type.</li><li>When the proxy is set, then no WARNING line is written.</li><li>When a nominal run sends messages, then no new WARNING line appears.</li><li>Sending behaviour is unchanged: this story adds logging only.</li></ol>",
+      "story_points": 2,
+      "risk": "2 - Medium",
+      "priority": 2,
+      "value_area": "Business",
+      "sources": [
+        "src/Sender.cpp:4-5"
+      ]
+    },
+    {
+      "key": "sender-proxy-log",
+      "level": "task",
+      "parent": "sender-proxy",
+      "title": "Log the message dropped when m_proxy is null in CSender::Send",
+      "description": "<p><strong>Location</strong> — <code>src/Sender.cpp:2-5</code></p><p><strong>Current code</strong></p><pre>void CSender::Send(const Message&amp; msg)\n{\n    if (!m_proxy)\n        return;</pre><p><strong>Consequence in production</strong> — a notification never arrives and nothing says why.</p><p><strong>Expected change</strong> — log a WARNING before the early return.</p>",
+      "priority": 2,
+      "sources": [
+        "src/Sender.cpp:2-5"
+      ],
+      "successors": [
+        1205
+      ]
+    },
+    {
+      "key": "config",
+      "level": "feature",
+      "parent": "observability",
+      "title": "Traceable timer configuration",
+      "description": "<p><strong>Problem.</strong> A zero period is read without a word.</p><p><strong>Scope.</strong> CConfig::ReadPeriod.</p><p><strong>Done when.</strong> A zero period is reported.</p><p><strong>Open points</strong></p><ul><li>The default period is not decided.</li></ul>",
+      "sources": [
+        "answers.md round 2"
+      ],
+      "priority": 2,
+      "value_area": "Architectural"
+    },
+    {
+      "key": "config-period",
+      "level": "story",
+      "parent": "config",
+      "title": "A zero wake-up period is reported at start-up",
+      "description": "<p><strong>As an</strong> integrator, <strong>I want</strong> a zero period reported, <strong>so that</strong> a misconfigured machine is found at start-up.</p><p><strong>Current situation.</strong> <code>ReadPeriod</code> returns 0 when the key is missing.</p><p><strong>Paths involved</strong></p><ul><li><code>src/Config.cpp:4</code> — the default value 0 is returned as is.</li></ul><p><strong>Background.</strong> The review found that a missing period key gives a period of zero, which the timer reads as no wait.</p><p><strong>Out of scope.</strong> Changing the default, an open point of the feature.</p>",
+      "acceptance_criteria": "<ol><li>When the Period key is missing, then an ERROR line names the file read.</li><li>When the period is 0, then an ERROR line states that wake-ups are disabled.</li><li>When a nominal configuration is read, then no ERROR line is written.</li><li>Configuration values are unchanged: this story adds logging only.</li></ol>",
+      "story_points": 1,
+      "risk": "3 - Low",
+      "priority": 2,
+      "value_area": "Architectural",
+      "predecessors": [
+        "timer-exit"
+      ],
+      "sources": [
+        "src/Config.cpp:4",
+        "answers.md round 3"
+      ]
+    },
+    {
+      "key": "config-period-log",
+      "level": "task",
+      "parent": "config-period",
+      "title": "Log a zero period in CConfig::ReadPeriod",
+      "description": "<p><strong>Location</strong> — <code>src/Config.cpp:4-5</code></p><p><strong>Current code</strong></p><pre>int period = GetPrivateProfileInt(L&quot;Timer&quot;, L&quot;Period&quot;, 0, m_path);\nreturn period; // é</pre><p><strong>Consequence in production</strong> — the timer spins without waiting.</p><p><strong>Expected change</strong> — log an ERROR when the value read is 0.</p>",
+      "priority": 2,
+      "sources": [
+        "src/Config.cpp:4-5"
+      ]
+    },
+    {
+      "key": "retry-visible",
+      "level": "story",
+      "parent": 1180,
+      "title": "A retried send is counted in the log",
+      "description": "<p><strong>As an</strong> operator, <strong>I want</strong> each retry of a send logged, <strong>so that</strong> I can see a flaky proxy.</p><p><strong>Current situation.</strong> <code>Post</code> is called once with no retry count.</p><p><strong>Paths involved</strong></p><ul><li><code>src/Sender.cpp:6</code> — the call is not counted.</li></ul><p><strong>Background.</strong> The review found that retries of the proxy are invisible.</p><p><strong>Out of scope.</strong> The dropped message, covered by its own story.</p>",
+      "acceptance_criteria": "<ol><li>When a send is retried, then an INFO line carries the attempt number.</li><li>When a send succeeds first time, then no retry line is written.</li><li>When a nominal run sends messages, then no WARNING line appears.</li><li>Retry behaviour is unchanged: this story adds logging only.</li></ol>",
+      "story_points": 2,
+      "risk": "3 - Low",
+      "priority": 3,
+      "value_area": "Business",
+      "sources": [
+        "src/Sender.cpp:6"
+      ]
+    },
+    {
+      "key": "retry-visible-log",
+      "level": "task",
+      "parent": "retry-visible",
+      "title": "Log the attempt number around m_proxy->Post",
+      "description": "<p><strong>Location</strong> — <code>src/Sender.cpp:6</code></p><p><strong>Current code</strong></p><pre>    m_proxy-&gt;Post(msg);</pre><p><strong>Consequence in production</strong> — a flaky proxy looks healthy.</p><p><strong>Expected change</strong> — log an INFO line per attempt.</p>",
+      "priority": 3,
+      "sources": [
+        "src/Sender.cpp:6"
+      ]
+    }
+  ]
+}

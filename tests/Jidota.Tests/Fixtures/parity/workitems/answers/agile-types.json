@@ -1,0 +1,47 @@
+{
+  "count": 7,
+  "value": [
+    {
+      "name": "Bug",
+      "referenceName": "Microsoft.VSTS.WorkItemTypes.Bug",
+      "description": "Bug type",
+      "isDisabled": false
+    },
+    {
+      "name": "Epic",
+      "referenceName": "Microsoft.VSTS.WorkItemTypes.Epic",
+      "description": "Epic type",
+      "isDisabled": false
+    },
+    {
+      "name": "Feature",
+      "referenceName": "Microsoft.VSTS.WorkItemTypes.Feature",
+      "description": "Feature type",
+      "isDisabled": false
+    },
+    {
+      "name": "Issue",
+      "referenceName": "Microsoft.VSTS.WorkItemTypes.Issue",
+      "description": "Issue type",
+      "isDisabled": false
+    },
+    {
+      "name": "Task",
+      "referenceName": "Microsoft.VSTS.WorkItemTypes.Task",
+      "description": "Task type",
+      "isDisabled": false
+    },
+    {
+      "name": "Test Case",
+      "referenceName": "Microsoft.VSTS.WorkItemTypes.TestCase",
+      "description": "Test Case type",
+      "isDisabled": false
+    },
+    {
+      "name": "User Story",
+      "referenceName": "Microsoft.VSTS.WorkItemTypes.UserStory",
+      "description": "User Story type",
+      "isDisabled": false
+    }
+  ]
+}

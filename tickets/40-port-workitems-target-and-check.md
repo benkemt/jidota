@@ -1,5 +1,6 @@
 # 40 — Port `workitems.py target | check` to `jidota workitems`
 
+**Status:** done
 **Depends on:** 06, 07, 10
 **Reference:** ARCHITECTURE.md §4 (WorkItems/), §6 (Commands, Compatibility), §12 (Invariant 12)
 
@@ -47,7 +48,7 @@ Run `check` with the Python script and with `jidota` on the same `plan.json`: sa
 
 ## Acceptance criteria
 
-- [ ] Same arguments, files, JSON and exit codes as `workitems.py target` and `check`
-- [ ] Every rule of the list is enforced with the Python message
-- [ ] Work files stay under `.git/workitems/<document>/`
-- [ ] The fingerprint of the last clean check is recorded
+- [x] Same arguments, files, JSON and exit codes as `workitems.py target` and `check`
+- [x] Every rule of the list is enforced with the Python message
+- [x] Work files stay under `.git/workitems/<document>/`
+- [x] The fingerprint of the last clean check is recorded

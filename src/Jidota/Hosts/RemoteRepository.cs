@@ -48,6 +48,18 @@ internal sealed partial record RemoteRepository(HostKind Kind, string Owner, str
         if (OriginGitHub().Match(url) is { Success: true } gh)
             return Checked(new RemoteRepository(HostKind.GitHub, gh.Groups[1].Value, null, gh.Groups[2].Value));
 
+        return AzureDevOpsParts(url) is var (organisation, project, name)
+            ? Checked(new RemoteRepository(HostKind.AzureDevOps, organisation, project, name))
+            : null;
+    }
+
+    /// <summary>
+    /// The organisation, project and repository of an Azure DevOps remote — the first of <c>ORIGIN_ADO</c>,
+    /// <c>ORIGIN_ADO_SSH</c>, <c>ORIGIN_VS</c> that matches, URL-decoded — or <c>null</c>. Not checked as folder names: for
+    /// <c>jidota workitems</c>, which only passes them to <c>az</c> (<c>org_project</c> of <c>workitems.py</c>, ticket 40).
+    /// </summary>
+    public static (string Organisation, string Project, string Name)? AzureDevOpsParts(string url)
+    {
         var ado = OriginAdo().Match(url);
         if (!ado.Success)
             ado = OriginAdoSsh().Match(url);
@@ -57,10 +69,8 @@ internal sealed partial record RemoteRepository(HostKind Kind, string Owner, str
             return null;
 
         // Azure DevOps names may be URL-encoded (a space as %20), as factory.py unquotes them.
-        return Checked(new RemoteRepository(HostKind.AzureDevOps,
-            Uri.UnescapeDataString(ado.Groups[1].Value),
-            Uri.UnescapeDataString(ado.Groups[2].Value),
-            Uri.UnescapeDataString(ado.Groups[3].Value)));
+        return (Uri.UnescapeDataString(ado.Groups[1].Value), Uri.UnescapeDataString(ado.Groups[2].Value),
+            Uri.UnescapeDataString(ado.Groups[3].Value));
     }
 
     // The parts become folder names (the clone folder): a part that is empty, "." or "..", or holds a

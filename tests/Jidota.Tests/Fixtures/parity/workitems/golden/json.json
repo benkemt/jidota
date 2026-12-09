@@ -1,0 +1,187 @@
+[
+  {
+    "text": "",
+    "error": "Expecting value: line 1 column 1 (char 0)"
+  },
+  {
+    "text": " ",
+    "error": "Expecting value: line 1 column 2 (char 1)"
+  },
+  {
+    "text": "{",
+    "error": "Expecting property name enclosed in double quotes: line 1 column 2 (char 1)"
+  },
+  {
+    "text": "{\"a\"",
+    "error": "Expecting ':' delimiter: line 1 column 5 (char 4)"
+  },
+  {
+    "text": "{\"a\" 1}",
+    "error": "Expecting ':' delimiter: line 1 column 6 (char 5)"
+  },
+  {
+    "text": "{\"a\":",
+    "error": "Expecting value: line 1 column 6 (char 5)"
+  },
+  {
+    "text": "{\"a\":1",
+    "error": "Expecting ',' delimiter: line 1 column 7 (char 6)"
+  },
+  {
+    "text": "{\"a\":1,",
+    "error": "Expecting property name enclosed in double quotes: line 1 column 8 (char 7)"
+  },
+  {
+    "text": "{\"a\":1,}",
+    "error": "Illegal trailing comma before end of object: line 1 column 7 (char 6)"
+  },
+  {
+    "text": "[1,]",
+    "error": "Illegal trailing comma before end of array: line 1 column 3 (char 2)"
+  },
+  {
+    "text": "[1 2]",
+    "error": "Expecting ',' delimiter: line 1 column 4 (char 3)"
+  },
+  {
+    "text": "[",
+    "error": "Expecting value: line 1 column 2 (char 1)"
+  },
+  {
+    "text": "[1",
+    "error": "Expecting ',' delimiter: line 1 column 3 (char 2)"
+  },
+  {
+    "text": "\"abc",
+    "error": "Unterminated string starting at: line 1 column 1 (char 0)"
+  },
+  {
+    "text": "\"a\\x\"",
+    "error": "Invalid \\escape: line 1 column 3 (char 2)"
+  },
+  {
+    "text": "\"a\\u12\"",
+    "error": "Invalid \\uXXXX escape: line 1 column 4 (char 3)"
+  },
+  {
+    "text": "\"a\\u12zz\"",
+    "error": "Invalid \\uXXXX escape: line 1 column 4 (char 3)"
+  },
+  {
+    "text": "\"\u0001\"",
+    "error": "Invalid control character at: line 1 column 2 (char 1)"
+  },
+  {
+    "text": "{1:2}",
+    "error": "Expecting property name enclosed in double quotes: line 1 column 2 (char 1)"
+  },
+  {
+    "text": "﻿{}",
+    "error": "Unexpected UTF-8 BOM (decode using utf-8-sig): line 1 column 1 (char 0)"
+  },
+  {
+    "text": "{} x",
+    "error": "Extra data: line 1 column 4 (char 3)"
+  },
+  {
+    "text": "nul",
+    "error": "Expecting value: line 1 column 1 (char 0)"
+  },
+  {
+    "text": "-",
+    "error": "Expecting value: line 1 column 1 (char 0)"
+  },
+  {
+    "text": "-x",
+    "error": "Expecting value: line 1 column 1 (char 0)"
+  },
+  {
+    "text": "01",
+    "error": "Extra data: line 1 column 2 (char 1)"
+  },
+  {
+    "text": "1.",
+    "error": "Extra data: line 1 column 2 (char 1)"
+  },
+  {
+    "text": "1e",
+    "error": "Extra data: line 1 column 2 (char 1)"
+  },
+  {
+    "text": "1.5e+",
+    "error": "Extra data: line 1 column 4 (char 3)"
+  },
+  {
+    "text": "[1,\n  ,2]",
+    "error": "Expecting value: line 2 column 3 (char 6)"
+  },
+  {
+    "text": "{\"a\":1}\n\n x",
+    "error": "Extra data: line 3 column 2 (char 10)"
+  },
+  {
+    "text": "\"a\\",
+    "error": "Unterminated string starting at: line 1 column 1 (char 0)"
+  },
+  {
+    "text": "[-]",
+    "error": "Expecting value: line 1 column 2 (char 1)"
+  },
+  {
+    "text": "[tru]",
+    "error": "Expecting value: line 1 column 2 (char 1)"
+  },
+  {
+    "text": "{\"a\":1 \"b\":2}",
+    "error": "Expecting ',' delimiter: line 1 column 8 (char 7)"
+  },
+  {
+    "text": "{,}",
+    "error": "Expecting property name enclosed in double quotes: line 1 column 2 (char 1)"
+  },
+  {
+    "text": "[,]",
+    "error": "Expecting value: line 1 column 2 (char 1)"
+  },
+  {
+    "text": "\"\\ud83d\\u12\"",
+    "error": "Invalid \\uXXXX escape: line 1 column 9 (char 8)"
+  },
+  {
+    "text": "\"\\ud83d\\uzzzz\"",
+    "error": "Invalid \\uXXXX escape: line 1 column 9 (char 8)"
+  },
+  {
+    "text": "[\"😀\", 1, 2,]",
+    "error": "Illegal trailing comma before end of array: line 1 column 11 (char 10)"
+  },
+  {
+    "text": "\"😀\\q\"",
+    "error": "Invalid \\escape: line 1 column 3 (char 2)"
+  },
+  {
+    "text": "{\"a\":1,\"a\":2,\"b\":3}",
+    "dumps": "{\n  \"a\": 2,\n  \"b\": 3\n}",
+    "repr": "{'a': 2, 'b': 3}"
+  },
+  {
+    "text": "[1.0, 1e2, 1E-5, 123456789012345678901234567890, -0, -0.0, 0.1, 1e16, 1e15, 12345.678e10, 5e-324, 1e22, 1.5e300, 2.5, 100.25, 1e-4, 0.00012]",
+    "dumps": "[\n  1.0,\n  100.0,\n  1e-05,\n  123456789012345678901234567890,\n  0,\n  -0.0,\n  0.1,\n  1e+16,\n  1000000000000000.0,\n  123456780000000.0,\n  5e-324,\n  1e+22,\n  1.5e+300,\n  2.5,\n  100.25,\n  0.0001,\n  0.00012\n]",
+    "repr": "[1.0, 100.0, 1e-05, 123456789012345678901234567890, 0, -0.0, 0.1, 1e+16, 1000000000000000.0, 123456780000000.0, 5e-324, 1e+22, 1.5e+300, 2.5, 100.25, 0.0001, 0.00012]"
+  },
+  {
+    "text": "[NaN, Infinity, -Infinity, 1e400]",
+    "dumps": "[\n  NaN,\n  Infinity,\n  -Infinity,\n  Infinity\n]",
+    "repr": "[nan, inf, -inf, inf]"
+  },
+  {
+    "text": "[\"\\ud83d\\ude00\", \"\\u00e9\\n\\t\\\"\\\\\\/\\b\\f\\r\", \"\\u0001\\u001f\\u007f\"]",
+    "dumps": "[\n  \"😀\",\n  \"é\\n\\t\\\"\\\\/\\b\\f\\r\",\n  \"\\u0001\\u001f\"\n]",
+    "repr": "['😀', 'é\\n\\t\"\\\\/\\x08\\x0c\\r', '\\x01\\x1f\\x7f']"
+  },
+  {
+    "text": "{\"t\": true, \"f\": false, \"n\": null, \"e\": {}, \"l\": [], \"nested\": {\"x\": [1, {\"y\": []}]}}",
+    "dumps": "{\n  \"t\": true,\n  \"f\": false,\n  \"n\": null,\n  \"e\": {},\n  \"l\": [],\n  \"nested\": {\n    \"x\": [\n      1,\n      {\n        \"y\": []\n      }\n    ]\n  }\n}",
+    "repr": "{'t': True, 'f': False, 'n': None, 'e': {}, 'l': [], 'nested': {'x': [1, {'y': []}]}}"
+  }
+]

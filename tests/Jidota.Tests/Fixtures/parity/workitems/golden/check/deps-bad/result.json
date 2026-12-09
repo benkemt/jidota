@@ -1,0 +1,33 @@
+{
+  "exit": 3,
+  "stdout": "{\n  \"error\": \"9 rule(s) broken in plan.json\",\n  \"errors\": [\n    \"timer-exit: successors must be a non-empty list of keys or work item ids\",\n    \"sender-proxy: an item cannot be its own predecessor\",\n    \"sender-proxy: predecessors names 'nope', no such key\",\n    \"sender-proxy: predecessors holds True, a key of the plan or a work item id is expected\",\n    \"sender-proxy: predecessors holds 2.5, a key of the plan or a work item id is expected\",\n    \"sender-proxy: predecessors holds None, a key of the plan or a work item id is expected\",\n    \"sender-proxy: predecessors holds {'a': 1}, a key of the plan or a work item id is expected\",\n    \"sender-proxy: predecessors holds ['x', \\\"it's\\\"], a key of the plan or a work item id is expected\",\n    \"config-period: predecessors must be a non-empty list of keys or work item ids\"\n  ],\n  \"warnings\": []\n}\n",
+  "crash": null,
+  "calls": [
+    [
+      "git",
+      "rev-parse",
+      "--show-toplevel"
+    ],
+    [
+      "git",
+      "rev-parse",
+      "--git-common-dir"
+    ],
+    [
+      "git",
+      "rev-parse",
+      "--show-toplevel"
+    ],
+    [
+      "git",
+      "rev-parse",
+      "--show-toplevel"
+    ],
+    [
+      "git",
+      "ls-files"
+    ]
+  ],
+  "proposal": null,
+  "checked": false
+}

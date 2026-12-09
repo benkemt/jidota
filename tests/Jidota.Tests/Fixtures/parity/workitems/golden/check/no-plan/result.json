@@ -1,0 +1,19 @@
+{
+  "exit": 1,
+  "stdout": "{\n  \"error\": \"<root>/work/.git/workitems/audit/plan.json not found: write the plan to <root>/work/.git/workitems/audit/plan.json\"\n}\n",
+  "crash": null,
+  "calls": [
+    [
+      "git",
+      "rev-parse",
+      "--show-toplevel"
+    ],
+    [
+      "git",
+      "rev-parse",
+      "--git-common-dir"
+    ]
+  ],
+  "proposal": null,
+  "checked": false
+}
