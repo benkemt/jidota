@@ -1,6 +1,6 @@
 # 44 — Invariant and edge-case test suite
 
-**Status:** need more information
+**Status:** done
 **Depends on:** 01–43
 **Reference:** ARCHITECTURE.md §11 (Edge cases), §12 (Invariants); features, Success Criteria of each
 feature
@@ -62,26 +62,7 @@ the push) makes its test fail.
 
 ## Acceptance criteria
 
-- [ ] Each of the 13 invariants has a named test
-- [ ] Each edge-case row of §11 has a test asserting its behaviour
-- [ ] Each feature success criterion has a test
-- [ ] The suite runs in a pipeline with only the .NET SDK, git and Docker
-
----
-
-## Need more information
-
-Everything in Job to do is built and verified locally (`dotnet test jidota.slnx --filter
-Category!=Manual` with Docker: 1095 passed, 5 skipped, 0 failed; adding `--force` to the push, removing
-`--strict-mcp-config` and raising the slot limit each made their invariant test fail). Only the last
-criterion is unverified.
-
-### 1. No run of the pipeline yet
-
-**Where:** acceptance criterion 4; Job to do, "Pipeline"; How to verify.
-**The ticket says:** "The last criterion is met by a green run of that workflow on GitHub."
-**What is missing:** `.github/workflows/ci.yml` is committed but the branch was not pushed (the owner
-asked for a commit only), so the workflow has never run on `ubuntu-latest`. The Linux-only tests (5,
-skipped on Windows) and the suite without a git identity have not run there either.
-**What would unblock it:** the owner's go to push `feature/jidota-dotnet-tool` to `origin`, then a
-green run of the CI workflow; a red run is fixed before this ticket is closed.
+- [x] Each of the 13 invariants has a named test
+- [x] Each edge-case row of §11 has a test asserting its behaviour
+- [x] Each feature success criterion has a test
+- [x] The suite runs in a pipeline with only the .NET SDK, git and Docker
