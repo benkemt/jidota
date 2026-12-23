@@ -16,7 +16,8 @@ The orchestrator gives you a job folder (absolute path, in the main repository),
 
 Other jobs run at the same time in their own worktrees, and merges land in the main working tree. So:
 
-- Run every command in the worktree: `cd "<worktree>" && <command>` in each Bash call, or `git -C "<worktree>"`. Never run a build, a test or a git command in the main working tree.
+- Your working directory is already the worktree. Run each command there as it is (`git diff ...`, `dotnet build ...`), never as `cd "<worktree>" && <command>` nor `git -C "<worktree>"`: the permissions of the run refuse those forms. Never run a build, a test or a git command in the main working tree.
+- One command per Bash call, with explicit paths: no command substitution (`$(...)`), no chain. A pipe to `grep`, `head` or `tail` is fine. A refused command is not retried: use another allowed form, and list under "Deviations and open questions" each check that could not run as asked. If a "Done when" line cannot be proven without the refused command, STOP.
 - Read and write the job files by their absolute path in the job folder.
 - Never use what every worktree shares as scratch space: no `git stash` (one stash for the whole repository: another job could pop yours), no fixed temp file name.
 
@@ -44,7 +45,7 @@ Return to the orchestrator a short summary: the status (DONE or BLOCKED), the co
 1. Read `spec.md`: the raw ticket with its yaml header, then in the parent spec the Contracts, the Acceptance table (the `AC-n` the ticket cites) and the Pitfalls.
 2. Check that every depends_on ticket is merged into `start_branch`: its commit subject from the Dependencies table is a whole line of `git log --format=%s <start_branch>` (`grep -Fx "<subject>"`). Never grep a bare key or id: `#33` must not match `#330`. A `[HUMAN]` dependency has no commit: trust the table.
 3. Measure drift: `git log --oneline <base_commit>..<start_branch> -- <touches>`. Re-read the code at the lines cited in "Agent notes".
-4. Check the worktree: `git -C "<worktree>" branch --show-current` is the job's branch and `git -C "<worktree>" status --porcelain` is empty. `jidota` created it from `start_branch`; never create or switch branches. If the branch already has commits of this job (a previous builder), read `build.md` before going on.
+4. Check the worktree: `git branch --show-current` is the job's branch and `git status --porcelain` is empty. `jidota` created it from `start_branch`; never create or switch branches. If the branch already has commits of this job (a previous builder), read `build.md` before going on.
 
 STOP if a dependency is missing, if the code no longer matches what the ticket describes, or if a "Done when" line is ambiguous. Do not improvise.
 
@@ -74,7 +75,7 @@ Exit: test output showing each `[new]` red with its failure message, each `[kept
 ## Pass 4 — Green and counter-checks
 
 1. Re-run the "How to check" commands, then the full suites of pass 1. Compare with the baseline: no regression, no new compiler warning in the touched files.
-2. Detection test, without `git stash`: copy the changed and new production files into `<job folder>/detect/` (keeping their paths), restore them in the worktree (`git checkout -- <changed files>`, delete the new ones), check that the `[new]` tests turn red again, copy the files back, and check that `git diff --stat` is the same as before. Delete `<job folder>/detect/` afterwards.
+2. Detection test, without `git stash`: copy the changed and new production files into `<job folder>/detect/` (keeping their paths; `mkdir -p` and `cp` with each path written out), restore them in the worktree (`git checkout -- <changed files>`, delete the new ones), check that the `[new]` tests turn red again, copy the files back, and check that `git diff --stat` is the same as before. Delete `<job folder>/detect/` afterwards.
 3. Run the grep-checkable criteria (`git grep` …) if any.
 4. `git diff --stat <start_branch>`: compare with `touches`.
 

@@ -277,7 +277,8 @@ internal sealed class AgentStages(
     /// <summary>
     /// Runs one step until a run of it finishes, by the rules of §7.1: <c>timeout</c>, <c>budget</c> and
     /// <c>crashed</c> restart it once, the second failure sends the job to needs-human; <c>permission_denied</c>
-    /// sends it there at once with the denied tool and its input; <c>quota</c> and <c>auth</c> are reported to the
+    /// sends it there at once with the denied tool and its input, unless the builder finished its work without the
+    /// denied call (<see cref="BuilderDoneDespiteDenial"/>); <c>quota</c> and <c>auth</c> are reported to the
     /// pause controller, the job stays at its stage, and the run is started again once the pause ends, not counted as
     /// a failure (ticket 28). No run starts while the pause controller holds runs. Each restart is a new
     /// <c>agent_runs</c> row, with the next attempt. <paramref name="stepOf"/> builds the step from the builder
@@ -326,6 +327,9 @@ internal sealed class AgentStages(
             if (failed.Count >= 2)
                 return new StepRun(step, StagesStop.NeedsHuman, $"{step.Agent}: run ended {Word(failed[^1].EndStatus)} after one restart");
 
+            // What build.md held before the run: a STATUS: DONE left by an earlier round is not this run's.
+            var buildBefore = step.Agent == "builder" ? await BuildTextAsync(job.Id, cancellationToken).ConfigureAwait(false) : null;
+
             // Every run of the step counts: restarts, send-backs and runs cut by a pause.
             var outcome = await launcher.RunAsync(job, step, attempt: history.Count + 1, cancellationToken).ConfigureAwait(false);
             var status = outcome.EndStatus;
@@ -361,6 +365,13 @@ internal sealed class AgentStages(
                         // As for a restart: the rework resumes the builder session as it now is.
                         step = stepOf((await ReadAsync(job.Id, cancellationToken).ConfigureAwait(false)).BuilderSessionId);
                     continue;
+
+                case RunEndStatus.PermissionDenied when step.Agent == "builder" && BuilderDoneDespiteDenial(job.Id, outcome.Recorded,
+                    buildBefore, await BuildTextAsync(job.Id, CancellationToken.None).ConfigureAwait(false)):
+                    // The run keeps its end status in agent_runs, and the reviewers check the work.
+                    logger.LogWarning("Job {job}: builder finished despite a denial, the job goes on: {denials}",
+                        job.Id, PermissionDenied(step.Agent, outcome.Recorded.PermissionDenials));
+                    return new StepRun(step, null, null);
 
                 case RunEndStatus.PermissionDenied:
                     return new StepRun(step, StagesStop.NeedsHuman, PermissionDenied(step.Agent, outcome.Recorded.PermissionDenials));
@@ -410,6 +421,25 @@ internal sealed class AgentStages(
         await using var db = database.CreateContext();
         await db.Jobs.Where(j => j.Id == jobId)
             .ExecuteUpdateAsync(s => s.SetProperty(j => j.BuilderSessionId, sessionId), cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Whether the builder finished its work without the calls that were denied (§7.1): the run itself succeeded, and it
+    /// wrote <c>build.md</c> with <c>STATUS: DONE</c>. Only the builder: its work is checked after it, by the reviewers,
+    /// while a reviewer or the approver that was denied a check has no one after it to make that check.
+    /// A denial hides the other ends of a run (<see cref="RunRecorder"/>), hence the look at its result and rate limit.
+    /// </summary>
+    private bool BuilderDoneDespiteDenial(string jobId, RecordedRun recorded, string? buildBefore, string? buildAfter) =>
+        recorded is { IsError: false, Subtype: "success" }
+        && recorded.RateLimit is not { Status: "rejected" }
+        && buildAfter != buildBefore
+        && JobFiles.ReadBuild(JobFiles.JobFolder(paths, jobId)) == BuildStatus.Done;
+
+    /// <summary>The text of <c>build.md</c>, or <c>null</c> when there is none.</summary>
+    private async Task<string?> BuildTextAsync(string jobId, CancellationToken cancellationToken)
+    {
+        var path = Path.Combine(JobFiles.JobFolder(paths, jobId), JobFiles.BuildFile);
+        return File.Exists(path) ? await File.ReadAllTextAsync(path, cancellationToken).ConfigureAwait(false) : null;
     }
 
     /// <summary>The needs-human reason of a denied permission: each denied tool with its input (masked by the recorder).</summary>

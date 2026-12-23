@@ -411,6 +411,59 @@ public sealed class AgentStagesTests : IClassFixture<PostgresFixture>, IDisposab
         Assert.Equal([RunEndStatus.PermissionDenied], (await RunsAsync(bed)).Select(r => r.EndStatus));
     }
 
+    private const string Denied = "Fixtures/stream-json/permission-denied.jsonl";
+
+    private static object DeniedAgent(string file, string content) =>
+        new { stdout = Denied, writeFiles = new[] { new { path = file, content } }, commit = false, exitCode = 0 };
+
+    [Fact]
+    public async Task A_builder_done_despite_a_denied_permission_goes_on_to_review()
+    {
+        var bed = await NewBedAsync([DeniedAgent("{jobFolder}/build.md", "STATUS: DONE\n\n# Build\n"),
+            Review("security", "PASS"), Review("code", "PASS"), Approver("APPROVE")]);
+
+        var result = await bed.Stages.RunAsync(bed.Job.Id);
+
+        Assert.Equal(StagesStop.Pr, result.Stop);
+        // The denial stays visible on the run.
+        Assert.Equal(RunEndStatus.PermissionDenied, (await RunsAsync(bed)).Single(r => r.Agent == "builder").EndStatus);
+    }
+
+    [Fact]
+    public async Task A_builder_blocked_with_a_denied_permission_goes_to_needs_human()
+    {
+        var bed = await NewBedAsync([DeniedAgent("{jobFolder}/build.md", "STATUS: BLOCKED\n\n- Reason: denied\n")]);
+
+        var result = await bed.Stages.RunAsync(bed.Job.Id);
+
+        Assert.Equal(StagesStop.NeedsHuman, result.Stop);
+        Assert.StartsWith("builder: permission denied: Bash ", result.Job.Reason);
+    }
+
+    [Fact]
+    public async Task A_denied_rework_does_not_go_on_with_the_status_of_an_earlier_round()
+    {
+        // The build leaves STATUS: DONE; the denied rework writes nothing.
+        var bed = await NewBedAsync([Builder(), Review("security", "CHANGES"), Review("code", "PASS"), new { stdout = Denied, exitCode = 0 }]);
+
+        var result = await bed.Stages.RunAsync(bed.Job.Id);
+
+        Assert.Equal(StagesStop.NeedsHuman, result.Stop);
+        Assert.StartsWith("builder: permission denied: Bash ", result.Job.Reason);
+    }
+
+    [Fact]
+    public async Task A_reviewer_denied_a_permission_sends_the_job_to_needs_human_whatever_its_verdict()
+    {
+        var bed = await NewBedAsync([Builder(), DeniedAgent("{roundFolder}/review-security.md", "VERDICT: PASS\n"),
+            DeniedAgent("{roundFolder}/review-code.md", "VERDICT: PASS\n")]);
+
+        var result = await bed.Stages.RunAsync(bed.Job.Id);
+
+        Assert.Equal(StagesStop.NeedsHuman, result.Stop);
+        Assert.Contains("-reviewer: permission denied: Bash ", result.Job.Reason);
+    }
+
     [Fact]
     public async Task The_two_reviewers_start_together_and_the_approver_starts_after_both()
     {

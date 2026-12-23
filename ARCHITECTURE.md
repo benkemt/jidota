@@ -435,7 +435,7 @@ published to <repo>, not <configured repo>`, exit 1). Every other input, output 
 | Agent run: process crash, or `jidota` crash during the run | Run ends `crashed`; restarted once; second failure → needs-human |
 | Agent run: quota of the subscription reached | Seen in the `rate_limit_event` lines of `stream-json` (`status: rejected`, with `resetsAt`). Run ends `quota`; global pause: no run starts; the job stays at its stage; `jidota` resumes on its own at `resetsAt`, or every 30 min when the event gives no time. An `allowed_warning` event (near the limit, with `utilization`) is shown on the dashboard and starts nothing new above the threshold of `config.json` |
 | Agent run: `claude` session expired | Run ends `auth`; global pause until `jidota resume`, after a new `claude` sign-in |
-| Agent run: a permission denied by the settings | Read from `permission_denials` of the `result` message. Run ends `permission_denied`; job → needs-human with the denied tool and its input |
+| Agent run: a permission denied by the settings | Read from `permission_denials` of the `result` message. Run ends `permission_denied`; job → needs-human with the denied tool and its input. **Decided (2026-12-23)** — exception: a builder whose run succeeded and wrote `STATUS: DONE` in `build.md` during that run goes on to review, with a `Warning` log; the run stays `permission_denied`. Not for a reviewer or the approver: no one makes their check after them |
 | Agent file missing or first line malformed | Agent sent back once; second time → needs-human (as today) |
 | Builder session cannot be resumed | Fresh builder with the same prompt |
 
@@ -529,14 +529,14 @@ bottleneck is the subscription quota, not the machine.
 - Callers of the API authenticate with the token of `api.token`, regenerated at each `jidota start`.
 - Agents run with the permissions of the generated `--settings` of their repository: the tools
   allowed, the build and test commands, web tools denied. In print mode no one can approve a
-  prompt; a denial ends the job in needs-human (§7.1).
+  prompt; a denial ends the job in needs-human, unless the builder finished without it (§7.1).
   **Decided (2026-12-05)** — the allowed build and test commands of each repository come from a
   `repos` section of `config.json`, keyed by `<host>/<repo>` (`github.com/<owner>/<name>`,
   `dev.azure.com/<organisation>/<project>/<name>`), each entry holding its `allowedCommands` in the
   permission rule syntax (`"dotnet build:*"`, `"dotnet test:*"`). The owner writes it; a file in the
   code repository was rejected because the repository is untrusted (§3) and must not grant itself
   permissions, and the tickets' How to check because the file is per repository, not per job. A
-  repository with no entry gets no build or test command: its runs fail on the first denial and go
+  repository with no entry gets no build or test command: its builder cannot prove its work and goes
   to needs-human, which says what to add. Edits are allowed by `defaultMode: acceptEdits`, not by
   `Edit` rules: one file serves every job of a repository and a rule cannot name the job folder of
   one run, while `acceptEdits` accepts edits only in the working directory and the `--add-dir`
@@ -659,7 +659,7 @@ Never logged: secrets, the output of agent runs (it is in `run_lines`), ticket b
 | Agent wrote no file or a malformed first line | Sent back once, then needs-human |
 | Run timeout or budget | Run `timeout` / `budget`, restarted once, then needs-human |
 | Quota or auth | Global pause (§7.1) |
-| Permission denied | needs-human with the command |
+| Permission denied | needs-human with the command, unless the builder finished with `STATUS: DONE` in that run (§7.1) |
 | `jidota` crashes during a run | Run `crashed` at next start, restarted once |
 | Push rejected | needs-human with the git message |
 | An open PR already exists for the branch | Updated, not duplicated |
